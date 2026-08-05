@@ -1,0 +1,475 @@
+.ding-shell {
+  min-height: 100vh;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.ding-grid {
+  width: min(1180px, 100%);
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.18fr) minmax(280px, 0.74fr);
+}
+
+.ding-panel {
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(7, 17, 31, 0.94), rgba(5, 11, 20, 0.84));
+  border-radius: 28px;
+  box-shadow:
+    0 0 0 1px rgba(110, 233, 255, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.ding-intro,
+.ding-sidebar {
+  padding: 24px;
+}
+
+.ding-kicker {
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 12px;
+  color: var(--cyan);
+}
+
+.ding-intro h1,
+.ding-dialog h2 {
+  margin: 0;
+  font-size: clamp(42px, 5vw, 68px);
+  line-height: 0.96;
+}
+
+.ding-tagline {
+  margin: 8px 0 16px;
+  color: var(--amber);
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 700;
+}
+
+.ding-copy {
+  margin: 0 0 18px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.ding-rule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ding-rule-card,
+.ding-hud-card,
+.ding-result-grid > div {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(110, 233, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ding-rule-card strong,
+.ding-result-grid strong,
+.ding-hud-card strong,
+.ding-meta dd,
+.ding-sidebar-stats strong {
+  font-size: 20px;
+}
+
+.ding-rule-card span,
+.ding-result-grid span,
+.ding-hud-card span,
+.ding-meta dt,
+.ding-sidebar-stats span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ding-intro-actions,
+.ding-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.ding-button {
+  min-height: 48px;
+  min-width: 48px;
+  border-radius: 18px;
+  border: 1px solid rgba(110, 233, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  padding: 12px 16px;
+  font-weight: 700;
+}
+
+.ding-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.ding-button-primary {
+  background: linear-gradient(135deg, rgba(110, 233, 255, 0.28), rgba(39, 216, 195, 0.2));
+  border-color: rgba(110, 233, 255, 0.36);
+  box-shadow: 0 0 28px rgba(39, 216, 195, 0.16);
+}
+
+.ding-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 0;
+}
+
+.ding-meta div {
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 18px;
+  border: 1px solid rgba(110, 233, 255, 0.1);
+}
+
+.ding-meta dt,
+.ding-meta dd {
+  margin: 0;
+}
+
+.ding-stage {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ding-hud {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ding-building {
+  position: relative;
+  border-radius: 28px;
+  padding: 16px;
+  background:
+    linear-gradient(180deg, rgba(110, 233, 255, 0.06), transparent 18%),
+    rgba(3, 9, 19, 0.92);
+  border: 1px solid rgba(110, 233, 255, 0.16);
+}
+
+.ding-floor {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) 126px;
+  gap: 12px;
+  align-items: center;
+  min-height: 72px;
+  border-bottom: 1px solid rgba(110, 233, 255, 0.09);
+}
+
+.ding-floor:last-child {
+  border-bottom: 0;
+}
+
+.ding-floor[data-active="true"] {
+  background: linear-gradient(90deg, rgba(255, 200, 87, 0.08), transparent 62%);
+}
+
+.ding-floor-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ding-floor-number {
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+.ding-floor-name {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ding-waiting-zone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+  align-items: center;
+}
+
+.ding-passenger,
+.ding-destination {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(110, 233, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ding-passenger.is-calm {
+  color: var(--ink);
+}
+
+.ding-passenger.is-warm {
+  color: var(--amber);
+  border-color: rgba(255, 200, 87, 0.32);
+}
+
+.ding-passenger.is-critical {
+  color: #fff0f0;
+  border-color: rgba(255, 124, 124, 0.48);
+  background: rgba(255, 124, 124, 0.1);
+}
+
+.ding-passenger-more {
+  color: var(--cyan);
+}
+
+.ding-shaft {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ding-car,
+.ding-car-ghost {
+  width: 108px;
+  min-height: 54px;
+  border-radius: 18px;
+}
+
+.ding-car {
+  padding: 10px;
+  background:
+    linear-gradient(180deg, rgba(255, 200, 87, 0.16), rgba(110, 233, 255, 0.12)),
+    rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 200, 87, 0.36);
+  box-shadow: 0 0 24px rgba(255, 200, 87, 0.14);
+}
+
+.ding-car-top {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 8px;
+}
+
+.ding-car-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ding-car-empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ding-destination.is-vip {
+  color: #1a1200;
+  background: linear-gradient(135deg, #ffe6a6, #ffc857);
+  border-color: rgba(255, 200, 87, 0.7);
+}
+
+.ding-car-ghost {
+  border: 1px dashed rgba(110, 233, 255, 0.14);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.ding-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+}
+
+.ding-move-button {
+  min-height: 64px;
+  font-size: 18px;
+}
+
+.ding-control-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.ding-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ding-sidebar-block h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.ding-feed {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ding-feed li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ding-feed strong {
+  color: var(--cyan);
+}
+
+.ding-feed span {
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.ding-sidebar-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ding-sidebar-stats > div {
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ding-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(1, 5, 9, 0.72);
+  backdrop-filter: blur(12px);
+  z-index: 20;
+}
+
+.ding-dialog {
+  width: min(560px, 100%);
+  padding: 28px;
+  border-radius: 28px;
+  background: var(--panel-strong);
+  border: 1px solid rgba(110, 233, 255, 0.18);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+}
+
+.ding-dialog p {
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.ding-dialog-result {
+  width: min(680px, 100%);
+}
+
+.ding-result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.ding-best-note {
+  color: var(--ok);
+  margin-bottom: 0;
+}
+
+.ding-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  background: rgba(8, 17, 31, 0.92);
+  border: 1px solid rgba(110, 233, 255, 0.18);
+  border-radius: 999px;
+  padding: 12px 18px;
+  box-shadow: 0 18px 32px rgba(0, 0, 0, 0.28);
+  z-index: 30;
+}
+
+@media (max-width: 1080px) {
+  .ding-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ding-sidebar {
+    order: 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .ding-shell {
+    padding: 12px;
+  }
+
+  .ding-intro,
+  .ding-sidebar,
+  .ding-stage {
+    padding: 16px;
+  }
+
+  .ding-rule-grid,
+  .ding-meta,
+  .ding-hud,
+  .ding-result-grid,
+  .ding-sidebar-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ding-floor {
+    grid-template-columns: 62px minmax(0, 1fr) 96px;
+  }
+
+  .ding-car,
+  .ding-car-ghost {
+    width: 88px;
+  }
+
+  .ding-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ding-building {
+  touch-action: pan-x;
+  user-select: none;
+}
+
+.ding-button:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.ding-passenger.is-vip {
+  color: #1a1200;
+  background: linear-gradient(135deg, #ffe6a6, #ffc857);
+  border-color: rgba(255, 200, 87, 0.72);
+}
+
+@media (hover: hover) {
+  .ding-button:not(:disabled):hover {
+    transform: translateY(-1px);
+    border-color: var(--line-strong);
+  }
+}
