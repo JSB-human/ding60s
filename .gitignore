@@ -1,8 +1,9 @@
-﻿/node_modules
+/node_modules
 /dist
 /.next
 /.vinext
 /.wrangler
+/.vercel
 /next-env.d.ts
 /*.tsbuildinfo
 .env*
