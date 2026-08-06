@@ -1,9 +1,9 @@
 :root {
   color-scheme: dark;
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Bahnschrift Condensed", "Arial Narrow", "Malgun Gothic", sans-serif;
   background:
-    radial-gradient(circle at top, rgba(48, 196, 255, 0.24), transparent 30%),
-    linear-gradient(180deg, #081120 0%, #030913 62%, #02050b 100%);
+    radial-gradient(circle at top, rgba(48, 220, 255, 0.2), transparent 32%),
+    linear-gradient(180deg, #020812 0%, #061421 62%, #01050b 100%);
   --bg: #07111f;
   --panel: rgba(8, 17, 31, 0.82);
   --panel-strong: rgba(8, 17, 31, 0.94);

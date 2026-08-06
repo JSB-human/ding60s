@@ -310,14 +310,25 @@ export function Game() {
     "오늘의 60초 도전을 시작해 보세요.",
   );
   const [toast, setToast] = useState("");
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const pointerStartY = useRef<number | null>(null);
   const nextMoveAt = useRef(0);
+  const gameRootRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const toastTimer = useRef<number | null>(null);
   const lastTick = useRef<number | null>(null);
   const runSaved = useRef(false);
   const previousStats = useRef({ delivered: 0, missed: 0, floor: 1 });
+
+  useEffect(() => {
+    const syncFullscreenState = () => {
+      setIsFullscreen(document.fullscreenElement === gameRootRef.current);
+    };
+
+    document.addEventListener("fullscreenchange", syncFullscreenState);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreenState);
+  }, []);
 
   const rank = useMemo(() => rankForRun(game), [game]);
   const efficiency = useMemo(
@@ -528,7 +539,33 @@ export function Game() {
     };
   }, [modalOpen, game.status, paused, tutorialStep]);
 
+  const requestMobileFullscreen = useCallback(() => {
+    const isMobileGame = window.matchMedia(
+      "(pointer: coarse) and (hover: none)",
+    ).matches;
+    const target = gameRootRef.current;
+
+    if (!isMobileGame || !target || document.fullscreenElement || !target.requestFullscreen) {
+      return;
+    }
+
+    void target.requestFullscreen({ navigationUI: "hide" }).catch(() => {
+      // iOS browsers without element fullscreen still use the 100dvh game layout.
+    });
+  }, []);
+
+  const exitGameFullscreen = useCallback(() => {
+    if (!document.fullscreenElement || !document.exitFullscreen) {
+      return;
+    }
+
+    void document.exitFullscreen().catch(() => {
+      // The browser can deny exit while transitioning; system controls remain available.
+    });
+  }, []);
+
   const beginRun = useCallback(() => {
+    requestMobileFullscreen();
     const needsTutorial = !progress.tutorialSeen;
     runSaved.current = false;
     nextMoveAt.current = 0;
@@ -540,7 +577,7 @@ export function Game() {
     if (progress.audioEnabled) {
       playTone("start");
     }
-  }, [progress.audioEnabled, progress.tutorialSeen, todaySeed]);
+  }, [progress.audioEnabled, progress.tutorialSeen, requestMobileFullscreen, todaySeed]);
 
   const finishTutorial = useCallback(() => {
     setProgress((current) => {
@@ -654,199 +691,324 @@ export function Game() {
   );
 
   return (
-    <main className="ding-shell">
+    <main className={`ding-shell is-${game.status}`} ref={gameRootRef}>
+      <div aria-hidden="true" className="ding-backdrop">
+        <span className="ding-orb ding-orb-one" />
+        <span className="ding-orb ding-orb-two" />
+        <span className="ding-city-grid" />
+      </div>
+
       <div
         aria-hidden={modalOpen ? true : undefined}
         className="ding-grid"
         inert={modalOpen ? true : undefined}
       >
-        <section className="ding-panel ding-intro">
-          <p className="ding-kicker">Daily elevator challenge</p>
-          <h1>딩! 60초</h1>
-          <p className="ding-tagline">빌딩의 아침을 구하라</p>
-          <p className="ding-copy">
-            9층 빌딩에서 승객의 목적층을 읽고 최적 동선을 만드세요. 오늘은 모두가
-            같은 승객 배치에 도전합니다.
-          </p>
-          <div className="ding-rule-grid" aria-label="게임 규칙">
-            <article className="ding-rule-card">
-              <strong>60초</strong>
-              <span>짧고 집중적인 한 판</span>
-            </article>
-            <article className="ding-rule-card">
-              <strong>한 손</strong>
-              <span>스와이프 또는 두 버튼</span>
-            </article>
-            <article className="ding-rule-card">
-              <strong>{ONBOARD_CAPACITY}명</strong>
-              <span>엘리베이터 최대 정원</span>
-            </article>
-            <article className="ding-rule-card">
-              <strong>매일</strong>
-              <span>같은 시드로 공정한 도전</span>
-            </article>
-          </div>
-          <div className="ding-intro-actions">
-            <button
-              className="ding-button ding-button-primary"
-              disabled={game.status === "playing"}
-              onClick={beginRun}
-              type="button"
-            >
-              {game.status === "playing" ? "운행 중" : "오늘의 60초 시작"}
-            </button>
-            <button
-              aria-pressed={progress.audioEnabled}
-              className="ding-button"
-              onClick={toggleAudio}
-              type="button"
-            >
-              소리 {progress.audioEnabled ? "켜짐" : "꺼짐"}
-            </button>
-            <button
-              className="ding-button"
-              disabled={game.status !== "playing"}
-              onClick={togglePause}
-              type="button"
-            >
-              {paused && tutorialStep === null ? "운행 재개" : "일시정지"}
-            </button>
-          </div>
-          <dl className="ding-meta">
-            <div>
-              <dt>오늘의 도전</dt>
-              <dd>{seedLabel(todaySeed)}</dd>
+        <section className="ding-cabinet">
+          <header className="ding-topbar">
+            <div className="ding-brand">
+              <span aria-hidden="true" className="ding-brand-mark">D!</span>
+              <div>
+                <p>DAILY ELEVATOR RUSH</p>
+                <h1>딩! 60초</h1>
+              </div>
             </div>
-            <div>
-              <dt>로컬 최고</dt>
-              <dd>{progress.bestScore}</dd>
+            <div className="ding-utility">
+              {isFullscreen ? (
+                <button
+                  aria-label="전체화면 종료"
+                  className="ding-icon-button"
+                  onClick={exitGameFullscreen}
+                  type="button"
+                >
+                  <span aria-hidden="true">↙</span>
+                </button>
+              ) : null}
+              <button
+                aria-label={progress.audioEnabled ? "소리 끄기" : "소리 켜기"}
+                aria-pressed={progress.audioEnabled}
+                className="ding-icon-button"
+                onClick={toggleAudio}
+                type="button"
+              >
+                <span aria-hidden="true">{progress.audioEnabled ? "♪" : "×"}</span>
+              </button>
+              <button
+                aria-label={paused && tutorialStep === null ? "운행 재개" : "일시정지"}
+                className="ding-icon-button"
+                disabled={game.status !== "playing"}
+                onClick={togglePause}
+                type="button"
+              >
+                <span aria-hidden="true">{paused && tutorialStep === null ? "▶" : "Ⅱ"}</span>
+              </button>
             </div>
-            <div>
-              <dt>연속 도전</dt>
-              <dd>{progress.streak}일</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section
-          className="ding-panel ding-stage"
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-        >
-          <div className="ding-hud" aria-label="운행 현황">
-            <div className="ding-hud-card">
-              <span>남은 시간</span>
-              <strong>{formatTime(game.timeRemainingMs)}</strong>
-            </div>
-            <div className="ding-hud-card">
-              <span>점수</span>
-              <strong>{game.score}</strong>
-            </div>
-            <div className="ding-hud-card">
-              <span>콤보</span>
-              <strong>x{game.combo}</strong>
-            </div>
-          </div>
+          </header>
 
           <div
-            aria-label={`현재 ${game.currentFloor}층. 대기 ${game.waiting.length}명, 탑승 ${game.onboard.length}명.`}
-            className="ding-building"
-            role="region"
+            className="ding-screen"
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
           >
-            {floors.map((floor) => {
-              const waiting = waitingByFloor.get(floor) ?? [];
-              const active = floor === game.currentFloor;
-              return (
-                <div className="ding-floor" data-active={active} key={floor}>
-                  <div className="ding-floor-label">
-                    <span className="ding-floor-number">{floor}F</span>
-                    <span className="ding-floor-name">{FLOOR_LABELS[floor]}</span>
-                  </div>
-                  <div className="ding-waiting-zone">
-                    {waiting.slice(0, 3).map((passenger) => (
-                      <span
-                        aria-label={`${floor}층 대기 승객, 목적지 ${passenger.destinationFloor}층${passenger.vip ? ", VIP" : ""}`}
-                        className={`ding-passenger ${passengerTone(passenger)}`}
-                        key={passenger.id}
-                      >
-                        {passengerLabel(passenger)}
-                      </span>
-                    ))}
-                    {waiting.length > 3 ? (
-                      <span className="ding-passenger ding-passenger-more">
-                        +{waiting.length - 3}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="ding-shaft">
-                    {active ? (
-                      <div
-                        aria-label={`엘리베이터 ${floor}층, 탑승 ${game.onboard.length}명`}
-                        className="ding-car"
-                      >
-                        <div className="ding-car-top">ding!</div>
-                        <div className="ding-car-list">
-                          {game.onboard.length === 0 ? (
-                            <span className="ding-car-empty">빈 칸</span>
-                          ) : (
-                            game.onboard.map((passenger) => (
-                              <span
-                                className={`ding-destination ${passenger.vip ? "is-vip" : ""}`}
-                                key={passenger.id}
-                              >
-                                {passenger.destinationFloor}F
-                              </span>
-                            ))
-                          )}
+            <div className="ding-hud" aria-label="운행 현황">
+              <div
+                className="ding-timer"
+                aria-label={`남은 시간 ${formatTime(game.timeRemainingMs)}`}
+                data-urgent={game.timeRemainingMs <= 10_000}
+              >
+                <span>TIME</span>
+                <strong>{Math.max(0, game.timeRemainingMs / 1_000).toFixed(1)}</strong>
+                <small>SEC</small>
+                <progress
+                  aria-label="남은 시간"
+                  className="ding-time-bar"
+                  max={60_000}
+                  value={game.timeRemainingMs}
+                />
+              </div>
+              <div className="ding-score-box">
+                <span>SCORE</span>
+                <strong>{game.score.toLocaleString()}</strong>
+              </div>
+              <div className="ding-combo-box" data-active={game.combo > 1}>
+                <span>COMBO</span>
+                <strong>x{game.combo}</strong>
+              </div>
+            </div>
+
+            <div className="ding-mission-strip">
+              <span className="ding-live-dot" data-live={game.status === "playing"} />
+              <strong>{game.status === "playing" ? "RUSH HOUR" : "TODAY'S MISSION"}</strong>
+              <span>운송 {game.delivered}</span>
+              <span>대기 {game.waiting.length}</span>
+              <span>MISS {game.missed}</span>
+            </div>
+
+            <div
+              aria-label={`현재 ${game.currentFloor}층. 대기 ${game.waiting.length}명, 탑승 ${game.onboard.length}명.`}
+              className="ding-building"
+              role="region"
+            >
+              <div aria-hidden="true" className="ding-building-sign">
+                MORNING TOWER · 09
+              </div>
+              {floors.map((floor) => {
+                const waiting = waitingByFloor.get(floor) ?? [];
+                const active = floor === game.currentFloor;
+                return (
+                  <div className="ding-floor" data-active={active} key={floor}>
+                    <div className="ding-floor-label">
+                      <span className="ding-floor-number">{floor}</span>
+                      <span className="ding-floor-unit">F</span>
+                      <span className="ding-floor-name">{FLOOR_LABELS[floor]}</span>
+                    </div>
+
+                    <div className="ding-waiting-zone">
+                      {waiting.slice(0, 3).map((passenger) => (
+                        <span
+                          aria-label={`${floor}층 대기 승객, 목적지 ${passenger.destinationFloor}층${passenger.vip ? ", VIP" : ""}`}
+                          className={`ding-passenger ${passengerTone(passenger)}`}
+                          key={passenger.id}
+                        >
+                          <span aria-hidden="true" className="ding-person">
+                            <i className="ding-person-head" />
+                            <i className="ding-person-body" />
+                          </span>
+                          <strong>{passengerLabel(passenger)}</strong>
+                        </span>
+                      ))}
+                      {waiting.length > 3 ? (
+                        <span className="ding-passenger-more">+{waiting.length - 3}</span>
+                      ) : null}
+                    </div>
+
+                    <div className="ding-shaft">
+                      <span aria-hidden="true" className="ding-shaft-rail" />
+                      {active ? (
+                        <div
+                          aria-label={`엘리베이터 ${floor}층, 탑승 ${game.onboard.length}명`}
+                          className="ding-car"
+                        >
+                          <div className="ding-car-display">{floor}F</div>
+                          <div className="ding-car-list">
+                            {game.onboard.length === 0 ? (
+                              <span aria-hidden="true" className="ding-car-ready">DING</span>
+                            ) : (
+                              game.onboard.map((passenger) => (
+                                <span
+                                  className={`ding-destination ${passenger.vip ? "is-vip" : ""}`}
+                                  key={passenger.id}
+                                >
+                                  {passenger.destinationFloor}
+                                </span>
+                              ))
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div aria-hidden="true" className="ding-car-ghost" />
-                    )}
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {game.status === "idle" ? (
+                <div className="ding-launch-screen">
+                  <div aria-hidden="true" className="ding-launch-rays" />
+                  <p className="ding-launch-kicker">ONE-MINUTE ARCADE</p>
+                  <div className="ding-launch-clock">
+                    <strong>60</strong>
+                    <span>초</span>
+                  </div>
+                  <h2>빌딩의 아침을 구하라</h2>
+                  <p>승객을 태우고 콤보를 이어 최고 기록에 도전하세요.</p>
+                  <button
+                    className="ding-play-button"
+                    onClick={beginRun}
+                    type="button"
+                  >
+                    <span aria-hidden="true" className="ding-play-icon">▶</span>
+                    <span>
+                      <strong>PLAY</strong>
+                      <small>오늘의 60초 시작</small>
+                    </span>
+                  </button>
+                  <div className="ding-launch-meta">
+                    <span>BEST <strong>{progress.bestScore}</strong></span>
+                    <span>STREAK <strong>{progress.streak}D</strong></span>
+                    <span>SEED <strong>{seedLabel(todaySeed)}</strong></span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              ) : null}
+            </div>
 
-          <div className="ding-controls" aria-label="엘리베이터 조작">
-            <button
-              aria-label="엘리베이터를 한 층 위로 이동"
-              className="ding-button ding-button-primary ding-move-button"
-              disabled={
-                game.status !== "playing" ||
-                paused ||
-                game.currentFloor === FLOOR_COUNT
-              }
-              onClick={() => move(1)}
-              type="button"
-            >
-              ↑ 위로
-            </button>
-            <button
-              aria-label="엘리베이터를 한 층 아래로 이동"
-              className="ding-button ding-button-primary ding-move-button"
-              disabled={game.status !== "playing" || paused || game.currentFloor === 1}
-              onClick={() => move(-1)}
-              type="button"
-            >
-              ↓ 아래로
-            </button>
-            <p className="ding-control-hint">스와이프 · 방향키 · 버튼 모두 지원</p>
+            <div className="ding-seat-dock" aria-label="엘리베이터 탑승 현황">
+              <span className="ding-seat-label">
+                <small>CAR</small>
+                <strong>{game.currentFloor}F</strong>
+              </span>
+              {Array.from({ length: ONBOARD_CAPACITY }, (_, index) => {
+                const passenger = game.onboard[index];
+                return (
+                  <span
+                    aria-label={passenger ? `목적지 ${passenger.destinationFloor}층 승객` : "빈 좌석"}
+                    className={`ding-seat ${passenger ? "is-filled" : ""} ${passenger?.vip ? "is-vip" : ""}`}
+                    key={index}
+                  >
+                    {passenger ? (
+                      <>
+                        <span aria-hidden="true" className="ding-seat-person" />
+                        <strong>{passengerLabel(passenger)}</strong>
+                      </>
+                    ) : (
+                      <span aria-hidden="true">+</span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+
+            <div className="ding-controls" aria-label="엘리베이터 조작">
+              <button
+                aria-label="엘리베이터를 한 층 위로 이동"
+                className="ding-move-button is-up"
+                disabled={
+                  game.status !== "playing" ||
+                  paused ||
+                  game.currentFloor === FLOOR_COUNT
+                }
+                onClick={() => move(1)}
+                type="button"
+              >
+                <span aria-hidden="true" className="ding-arrow">▲</span>
+                <span>UP</span>
+              </button>
+
+              <div className="ding-floor-core" aria-live="off">
+                <span>FLOOR</span>
+                <strong>{game.currentFloor}</strong>
+                <small>/ 9</small>
+              </div>
+
+              <button
+                aria-label="엘리베이터를 한 층 아래로 이동"
+                className="ding-move-button is-down"
+                disabled={game.status !== "playing" || paused || game.currentFloor === 1}
+                onClick={() => move(-1)}
+                type="button"
+              >
+                <span aria-hidden="true" className="ding-arrow">▼</span>
+                <span>DOWN</span>
+              </button>
+            </div>
+
+            <p className="ding-control-hint">
+              스와이프 · 방향키 · 버튼 모두 지원
+            </p>
+
+            <div className="ding-event-ticker" aria-live="off">
+              <span aria-hidden="true">●</span>
+              <strong>{recentHistory[0]?.floor ?? game.currentFloor}F</strong>
+              <p>{recentHistory[0]?.message ?? "출근 러시 준비 완료"}</p>
+            </div>
           </div>
         </section>
 
-        <aside className="ding-panel ding-sidebar">
-          <div className="ding-sidebar-block">
-            <h2>운행 피드</h2>
+        <aside className="ding-side-deck">
+          <section className="ding-deck-card ding-mission-card">
+            <div className="ding-deck-heading">
+              <span>TODAY</span>
+              <strong>{seedLabel(todaySeed)}</strong>
+            </div>
+            <div className="ding-record-grid">
+              <div>
+                <span>BEST SCORE</span>
+                <strong>{progress.bestScore.toLocaleString()}</strong>
+              </div>
+              <div>
+                <span>BEST COMBO</span>
+                <strong>x{progress.bestCombo}</strong>
+              </div>
+              <div>
+                <span>STREAK</span>
+                <strong>{progress.streak} DAY</strong>
+              </div>
+              <div>
+                <span>RUNS</span>
+                <strong>{progress.runs}</strong>
+              </div>
+            </div>
+          </section>
+
+          <section className="ding-deck-card">
+            <div className="ding-deck-heading">
+              <span>PASSENGER DECK</span>
+              <strong>{game.onboard.length}/{ONBOARD_CAPACITY}</strong>
+            </div>
+            <div className="ding-manifest">
+              {Array.from({ length: ONBOARD_CAPACITY }, (_, index) => {
+                const passenger = game.onboard[index];
+                return (
+                  <div className={passenger ? "is-filled" : ""} key={index}>
+                    <span>{index + 1}</span>
+                    <strong>{passenger ? `→ ${passenger.destinationFloor}F` : "EMPTY"}</strong>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="ding-deck-card ding-feed-card">
+            <div className="ding-deck-heading">
+              <span>LIVE LOG</span>
+              <strong>{game.status === "playing" ? "ON AIR" : "STANDBY"}</strong>
+            </div>
             <ul className="ding-feed">
               {recentHistory.length === 0 ? (
                 <li>
                   <strong>1F</strong>
-                  <span>아직 운행 기록이 없습니다.</span>
+                  <span>출근 러시를 기다리는 중입니다.</span>
                 </li>
               ) : (
-                recentHistory.map((entry, index) => (
+                recentHistory.slice(0, 5).map((entry, index) => (
                   <li key={`${entry.type}-${entry.atMs}-${index}`}>
                     <strong>{entry.floor}F</strong>
                     <span>{entry.message}</span>
@@ -854,25 +1016,22 @@ export function Game() {
                 ))
               )}
             </ul>
-          </div>
-          <div className="ding-sidebar-block ding-sidebar-stats">
+          </section>
+
+          <section className="ding-deck-stats">
             <div>
-              <span>대기</span>
-              <strong>{game.waiting.length}명</strong>
+              <span>DELIVERED</span>
+              <strong>{game.delivered}</strong>
             </div>
             <div>
-              <span>탑승</span>
-              <strong>{game.onboard.length}명</strong>
+              <span>MISSED</span>
+              <strong>{game.missed}</strong>
             </div>
             <div>
-              <span>운송</span>
-              <strong>{game.delivered}명</strong>
-            </div>
-            <div>
-              <span>이동 효율</span>
+              <span>EFFICIENCY</span>
               <strong>{formatEfficiency(efficiency)}</strong>
             </div>
-          </div>
+          </section>
         </aside>
       </div>
 
@@ -885,16 +1044,22 @@ export function Game() {
             role="dialog"
             tabIndex={-1}
           >
-            <p className="ding-kicker">Paused</p>
+            <span aria-hidden="true" className="ding-dialog-symbol">Ⅱ</span>
+            <p className="ding-dialog-kicker">GAME PAUSED</p>
             <h2>운행 일시정지</h2>
             <p>준비되면 다시 이어서 운행하세요. 화면을 벗어나도 자동으로 멈춥니다.</p>
             <button
-              className="ding-button ding-button-primary"
+              className="ding-dialog-button is-primary"
               onClick={togglePause}
               type="button"
             >
-              운행 재개
+              ▶ 운행 재개
             </button>
+            {isFullscreen ? (
+              <button className="ding-dialog-button" onClick={exitGameFullscreen} type="button">
+                전체화면 종료
+              </button>
+            ) : null}
           </section>
         </div>
       ) : null}
@@ -903,25 +1068,42 @@ export function Game() {
         <div className="ding-overlay">
           <section
             aria-modal="true"
-            className="ding-dialog"
+            className="ding-dialog ding-tutorial-dialog"
             ref={dialogRef}
             role="dialog"
             tabIndex={-1}
           >
-            <p className="ding-kicker">Tutorial {tutorialStep + 1}/3</p>
+            <div className="ding-step-meter" aria-hidden="true">
+              {TUTORIAL_STEPS.map((_, index) => (
+                <span data-active={index <= tutorialStep} key={index} />
+              ))}
+            </div>
+            <p className="ding-dialog-kicker">HOW TO PLAY · {tutorialStep + 1}/3</p>
+            <span aria-hidden="true" className="ding-tutorial-icon">
+              {tutorialStep === 0 ? "↕" : tutorialStep === 1 ? "⇄" : "60"}
+            </span>
             <h2>{TUTORIAL_STEPS[tutorialStep].title}</h2>
             <p>{TUTORIAL_STEPS[tutorialStep].body}</p>
             <div className="ding-dialog-actions">
               <button
-                className="ding-button ding-button-primary"
+                className="ding-dialog-button is-primary"
                 onClick={advanceTutorial}
                 type="button"
               >
-                {tutorialStep === TUTORIAL_STEPS.length - 1 ? "실전 시작" : "다음"}
+                {tutorialStep === TUTORIAL_STEPS.length - 1 ? "실전 시작 ▶" : "다음 ▶"}
               </button>
-              <button className="ding-button" onClick={finishTutorial} type="button">
+              <button
+                className="ding-dialog-button"
+                onClick={finishTutorial}
+                type="button"
+              >
                 바로 시작
               </button>
+              {isFullscreen ? (
+                <button className="ding-dialog-button" onClick={exitGameFullscreen} type="button">
+                  전체화면 종료
+                </button>
+              ) : null}
             </div>
           </section>
         </div>
@@ -936,51 +1118,48 @@ export function Game() {
             role="dialog"
             tabIndex={-1}
           >
-            <p className="ding-kicker">Today&apos;s report</p>
-            <h2>
-              {rank.grade} · {rank.rank}
-            </h2>
+            <div aria-hidden="true" className="ding-result-burst" />
+            <p className="ding-dialog-kicker">SHIFT COMPLETE</p>
+            <div className="ding-grade">{rank.grade}</div>
+            <h2>{rank.rank}</h2>
             <p>{rank.headline}</p>
             <div className="ding-result-grid">
               <div>
-                <span>점수</span>
-                <strong>{game.score}</strong>
+                <span>SCORE</span>
+                <strong>{game.score.toLocaleString()}</strong>
               </div>
               <div>
-                <span>운송</span>
-                <strong>{game.delivered}명</strong>
+                <span>DELIVERED</span>
+                <strong>{game.delivered}</strong>
               </div>
               <div>
-                <span>최고 콤보</span>
-                <strong>{game.bestCombo}</strong>
+                <span>BEST COMBO</span>
+                <strong>x{game.bestCombo}</strong>
               </div>
               <div>
-                <span>이동 효율</span>
+                <span>EFFICIENCY</span>
                 <strong>{formatEfficiency(efficiency)}</strong>
-              </div>
-              <div>
-                <span>떠난 승객</span>
-                <strong>{game.missed}명</strong>
-              </div>
-              <div>
-                <span>로컬 최고</span>
-                <strong>{Math.max(progress.bestScore, game.score)}</strong>
               </div>
             </div>
             <div className="ding-dialog-actions">
               <button
-                className="ding-button ding-button-primary"
+                className="ding-dialog-button is-primary"
                 onClick={beginRun}
                 type="button"
               >
-                같은 문제 재도전
+                ↻ 같은 문제 재도전
               </button>
-              <button className="ding-button" onClick={handleShare} type="button">
+              <button className="ding-dialog-button" onClick={handleShare} type="button">
                 결과 공유
               </button>
-              <button className="ding-button" onClick={downloadResult} type="button">
-                결과 카드 PNG
+              <button className="ding-dialog-button" onClick={downloadResult} type="button">
+                PNG 저장
               </button>
+              {isFullscreen ? (
+                <button className="ding-dialog-button" onClick={exitGameFullscreen} type="button">
+                  전체화면 종료
+                </button>
+              ) : null}
             </div>
           </section>
         </div>
