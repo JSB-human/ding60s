@@ -755,9 +755,9 @@ export function Game() {
                 aria-label={`남은 시간 ${formatTime(game.timeRemainingMs)}`}
                 data-urgent={game.timeRemainingMs <= 10_000}
               >
-                <span>TIME</span>
+                <span>남은 시간</span>
                 <strong>{Math.max(0, game.timeRemainingMs / 1_000).toFixed(1)}</strong>
-                <small>SEC</small>
+                <small>초</small>
                 <progress
                   aria-label="남은 시간"
                   className="ding-time-bar"
@@ -766,21 +766,21 @@ export function Game() {
                 />
               </div>
               <div className="ding-score-box">
-                <span>SCORE</span>
+                <span>점수</span>
                 <strong>{game.score.toLocaleString()}</strong>
               </div>
               <div className="ding-combo-box" data-active={game.combo > 1}>
-                <span>COMBO</span>
+                <span>콤보</span>
                 <strong>x{game.combo}</strong>
               </div>
             </div>
 
             <div className="ding-mission-strip">
               <span className="ding-live-dot" data-live={game.status === "playing"} />
-              <strong>{game.status === "playing" ? "RUSH HOUR" : "TODAY'S MISSION"}</strong>
+              <strong>{game.status === "playing" ? "출근 러시" : "오늘의 미션"}</strong>
               <span>운송 {game.delivered}</span>
               <span>대기 {game.waiting.length}</span>
-              <span>MISS {game.missed}</span>
+              <span>놓침 {game.missed}</span>
             </div>
 
             <div
@@ -853,7 +853,7 @@ export function Game() {
               {game.status === "idle" ? (
                 <div className="ding-launch-screen">
                   <div aria-hidden="true" className="ding-launch-rays" />
-                  <p className="ding-launch-kicker">ONE-MINUTE ARCADE</p>
+                  <p className="ding-launch-kicker">60초 엘리베이터 아케이드</p>
                   <div className="ding-launch-clock">
                     <strong>60</strong>
                     <span>초</span>
@@ -872,9 +872,9 @@ export function Game() {
                     </span>
                   </button>
                   <div className="ding-launch-meta">
-                    <span>BEST <strong>{progress.bestScore}</strong></span>
-                    <span>STREAK <strong>{progress.streak}D</strong></span>
-                    <span>SEED <strong>{seedLabel(todaySeed)}</strong></span>
+                    <span>최고 <strong>{progress.bestScore}</strong></span>
+                    <span>연속 <strong>{progress.streak}일</strong></span>
+                    <span>오늘 <strong>{seedLabel(todaySeed)}</strong></span>
                   </div>
                 </div>
               ) : null}
@@ -882,7 +882,7 @@ export function Game() {
 
             <div className="ding-seat-dock" aria-label="엘리베이터 탑승 현황">
               <span className="ding-seat-label">
-                <small>CAR</small>
+                <small>탑승</small>
                 <strong>{game.currentFloor}F</strong>
               </span>
               {Array.from({ length: ONBOARD_CAPACITY }, (_, index) => {
@@ -923,7 +923,7 @@ export function Game() {
               </button>
 
               <div className="ding-floor-core" aria-live="off">
-                <span>FLOOR</span>
+                <span>현재 층</span>
                 <strong>{game.currentFloor}</strong>
                 <small>/ 9</small>
               </div>
@@ -1125,7 +1125,7 @@ export function Game() {
             <p>{rank.headline}</p>
             <div className="ding-result-grid">
               <div>
-                <span>SCORE</span>
+                <span>점수</span>
                 <strong>{game.score.toLocaleString()}</strong>
               </div>
               <div>
