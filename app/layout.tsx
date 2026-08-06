@@ -47,8 +47,8 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [
         {
           url: previewImage,
-          width: 1734,
-          height: 907,
+          width: 1536,
+          height: 1024,
           alt: "딩! 60초 - 빌딩의 아침을 구하라",
         },
       ],

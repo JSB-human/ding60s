@@ -1,22 +1,22 @@
 :root {
   color-scheme: dark;
-  font-family: "Bahnschrift Condensed", "Arial Narrow", "Malgun Gothic", sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   background:
-    radial-gradient(circle at top, rgba(48, 220, 255, 0.2), transparent 32%),
-    linear-gradient(180deg, #020812 0%, #061421 62%, #01050b 100%);
-  --bg: #07111f;
-  --panel: rgba(8, 17, 31, 0.82);
-  --panel-strong: rgba(8, 17, 31, 0.94);
-  --line: rgba(110, 233, 255, 0.18);
-  --line-strong: rgba(110, 233, 255, 0.34);
-  --cyan: #6ee9ff;
-  --teal: #27d8c3;
-  --amber: #ffc857;
-  --pink: #ff6ba7;
-  --ink: #e8fbff;
-  --muted: #8ca8bd;
-  --danger: #ff7c7c;
-  --ok: #a8ff8d;
+    radial-gradient(circle at 50% 0%, rgba(78, 108, 142, 0.24), transparent 42%),
+    #0a0f17;
+  --bg: #0a0f17;
+  --panel: #15202d;
+  --panel-strong: #1b2838;
+  --line: #34465a;
+  --line-strong: #536b84;
+  --cyan: #62e2c3;
+  --teal: #3dc4aa;
+  --amber: #ffd166;
+  --pink: #f67b72;
+  --ink: #f5f7fa;
+  --muted: #a9b6c4;
+  --danger: #ff776e;
+  --ok: #62e2c3;
 }
 
 * {
