@@ -31,6 +31,9 @@ const STORAGE_VERSION = 1;
 const SWIPE_THRESHOLD = 28;
 
 
+// Story boundaries in the painted 1024 × 1536 hotel, from the lobby up.
+const LANDINGS = [1536, 1377, 1216, 1049, 879, 701, 525, 358, 185, 0];
+
 const FLOOR_LABELS: Record<number, string> = {
   1: "로비",
   2: "카페",
@@ -50,7 +53,7 @@ const TUTORIAL_STEPS = [
   },
   {
     title: "네 자리를 누구에게 줄까요?",
-    body: "층을 누르면 빈자리만큼 태워요. 손님 얼굴을 누르면 그 손님만 태워요. 왕관 손님은 180점 추가! 하차는 정차할 때 자동이에요.",
+    body: "층을 누르면 빈자리만큼 태워요. 손님을 누르면 그 손님만 태워요. 왕관 손님은 180점 추가! 하차는 정차할 때 자동이에요.",
   },
   {
     title: "동선을 짧게, 하차는 함께",
@@ -212,8 +215,8 @@ function makeResultCard(game: GameState, seed: number): Promise<Blob> {
 
     const rank = rankForRun(game);
     const gradient = context.createLinearGradient(0, 0, 1_200, 630);
-    gradient.addColorStop(0, "#123c42");
-    gradient.addColorStop(1, "#071923");
+    gradient.addColorStop(0, "#72442c");
+    gradient.addColorStop(1, "#37251e");
     context.fillStyle = gradient;
     context.fillRect(0, 0, 1_200, 630);
 
@@ -375,6 +378,9 @@ export function Game() {
     for (const group of grouped.values()) group.sort((a, b) => a.patienceMs - b.patienceMs);
     return grouped;
   }, [game.waiting]);
+  const boarding = game.doorMs > 0 ? game.onboard.filter(p =>
+    p.originFloor === game.currentFloor && p.boardedAtMs !== undefined &&
+    p.boardedAtMs > 0 && game.elapsedMs - p.boardedAtMs < 740) : [];
   const recentHistory = useMemo(() => game.history.slice(-7).reverse(), [game.history]);
   const feedback = recentHistory.filter(e => game.elapsedMs - e.atMs < 1050 &&
     (e.type === "deliver" || e.type === "miss"));
@@ -809,18 +815,21 @@ export function Game() {
               onPointerCancel={() => { pointerStartY.current = null; }}
               role="region"
             >
-              <div className="lift" data-floor={game.currentFloor} aria-hidden="true" style={{transform: "translateY(" + (9 - game.currentFloor) * 100 + "%)"}}>
-                <div><Resident id="porter" /><b>{game.currentFloor}F</b></div>
+              <div className="lift" data-open={game.doorMs > 0 || !target} data-floor={game.currentFloor} aria-hidden="true" style={{transform: "translateY(" + (9 - game.currentFloor) * 100 + "%)"}}>
+                <div><Resident id="porter" /></div>
               </div>
               {floors.map((floor) => {
                 const waiting = waitingByFloor.get(floor) ?? [];
                 const active = floor === game.currentFloor;
+                const top = LANDINGS[floor];
+                const height = LANDINGS[floor - 1] - top;
                 const order = game.route.findIndex(stop => stop.floor === floor);
                 const drops = game.onboard.filter(p => p.destinationFloor === floor).length;
                 return (
                   <div className="ding-floor" data-active={active} key={floor}
                     data-drop={drops > 0} data-room={floor} data-busy={waiting.length > 0}
-                    data-target={target === floor} data-order={order >= 0} style={{backgroundPosition: "center " + (9 - floor)*12.5 + "%"}}>
+                    data-target={target === floor} data-order={order >= 0}>
+                    <div aria-hidden="true" className="room-art" style={{backgroundSize: "100% " + 153600 / height + "%", backgroundPosition: "center " + 100 * top / (1536 - height) + "%"}} />
                     <button className="floor-hit" disabled={game.status !== "playing"}
                       aria-label={floor + "층 예약, 대기 " + waiting.length + "명, 하차 " + drops + "명"}
                       onClick={event => { if (!event.detail || !swiped.current) selectFloor(floor); }} />
@@ -834,6 +843,12 @@ export function Game() {
                     </div>
 
                     <div className="ding-waiting-zone">
+                      {active && boarding.map((guest, index) => (
+                        <span key={guest.id} aria-hidden="true" className="boarding"
+                          style={{ animationDelay: (280 + index * 30) + "ms" }}>
+                          <Resident id={guest.id} vip={guest.vip} />
+                        </span>
+                      ))}
                       {waiting.slice(0, 3).map((passenger) => (
                         <button
                           onClick={event => { if (!event.detail || !swiped.current) selectFloor(floor, passenger.id); }}
@@ -853,7 +868,7 @@ export function Game() {
                     </div>
 
                     <div className="ding-shaft">
-                      {order >= 0 ? <b>{order + 1}순위</b> : drops > 0 ? "하차 " + drops : ""}
+                      {order >= 0 ? <b>{order + 1}순위</b> : drops > 0 ? <b>하차 {drops}</b> : null}
                     </div>
                   </div>
                 );
@@ -933,7 +948,7 @@ export function Game() {
             <span aria-hidden="true" className="ding-dialog-symbol">Ⅱ</span>
             <p className="ding-dialog-kicker">잠시 쉬는 중</p>
             <h2>운행 일시정지</h2>
-            <p>정차 1회 0.76초 · 한 층 이동 0.21초<br />손님 얼굴을 누르면 한 명만 태워요.</p>
+            <p>정차 1회 0.76초 · 한 층 이동 0.21초<br />손님을 누르면 한 명만 태워요.</p>
             <button
               className="ding-dialog-button is-primary"
               onClick={togglePause}

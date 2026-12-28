@@ -12,6 +12,7 @@ export interface Passenger {
   vip: boolean;
   spawnedAtMs: number;
   boardedAtMove?: number;
+  boardedAtMs?: number;
 }
 
 export interface HistoryEntry {
@@ -372,7 +373,7 @@ function resolveFloorStop(state: GameState, only?: string): GameState {
     if (nextState.onboard.length >= ONBOARD_CAPACITY) {
       break;
     }
-    nextState.onboard.push({...passenger, boardedAtMove: nextState.moves});
+    nextState.onboard.push({...passenger, boardedAtMove: nextState.moves, boardedAtMs: nextState.elapsedMs});
     boardedIds.add(passenger.id);
     entries.push({
       type: "board",
