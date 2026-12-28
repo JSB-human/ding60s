@@ -281,6 +281,12 @@ function calculateDeliveryPoints(state: GameState, passenger: Passenger): number
   return 110 + timeBonus + comboBonus + vipBonus + efficiencyBonus;
 }
 
+export const MISSIONS = [
+  { stat: "bestCombo", label: "연속 하차", goal: 5, reward: 150 },
+  { stat: "delivered", label: "누적 운송", goal: 15, reward: 300 },
+  { stat: "bestCombo", label: "연속 하차", goal: 20, reward: 500 },
+] as const;
+
 function resolveFloorStop(state: GameState): GameState {
   const nextState: GameState = {
     ...state,
@@ -297,7 +303,11 @@ function resolveFloorStop(state: GameState): GameState {
       continue;
     }
 
-    const points = calculateDeliveryPoints(nextState, passenger);
+    const missions = MISSIONS.filter(({ stat, goal }) => stat === "delivered"
+      ? nextState.delivered + 1 === goal
+      : nextState.bestCombo < goal && nextState.combo + 1 === goal);
+    const bonus = missions.reduce((sum, mission) => sum + mission.reward, 0);
+    const points = bonus + calculateDeliveryPoints(nextState, passenger);
     nextState.delivered += 1;
     nextState.combo += 1;
     nextState.bestCombo = Math.max(nextState.bestCombo, nextState.combo);
@@ -307,7 +317,7 @@ function resolveFloorStop(state: GameState): GameState {
       atMs: nextState.elapsedMs,
       floor: nextState.currentFloor,
       points,
-      message: passenger.vip
+      message: bonus ? `미션 성공 +${bonus}` : passenger.vip
         ? `VIP 하차 완료 +${points}`
         : `승객 하차 완료 +${points}`,
     });
@@ -531,7 +541,7 @@ export function advanceTime(state: GameState, deltaMs: number): GameState {
     }
 
     if (nextState.nextSpawnInMs === 0) {
-      nextState = spawnPassengers(nextState);
+      nextState = resolveFloorStop(spawnPassengers(nextState));
     }
   }
 

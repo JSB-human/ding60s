@@ -2804,3 +2804,71 @@
     display: none;
   }
 }
+
+/* Morning Tower */
+.ding-building { touch-action: none; user-select: none; }
+.ding-floor, .ding-passenger { position: relative; }
+.floor-hit {
+  position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%;
+  background: transparent; border: 0; cursor: pointer;
+}
+.floor-hit:focus-visible, .ding-floor[data-target=true] .floor-hit {
+  outline: 2px solid #62e2c3; outline-offset: -2px; background: #62e2c31c;
+}
+.ding-floor-label { display: flex; gap: 5px; align-items: center; }
+.ding-floor-unit { display: none; }
+.ding-floor[data-drop=true] .ding-floor-label { background: #1b4946; }
+.ding-floor[data-drop=true] .ding-floor-number { color: #72ffdb; }
+.ding-floor[data-drop=true] .ding-shaft::before {
+  content: "▼ 하차"; color: #72ffdb; font-size: 12px; font-weight: bold;
+  position: absolute; inset: 0; display: grid; place-items: center; background: #163b39;
+  z-index: 2;
+}
+.ding-seat.is-filled { cursor: pointer; }
+.patience { position:absolute; bottom:0; left:0; background:var(--rider); height:3px; }
+.fare {
+  position:absolute; right: 99px; z-index: 6; pointer-events:none;
+  border-radius:5px; background:#ffd166; color:#111b29; padding:3px 6px; font-size:12px;
+}
+.goals { font-size:13px; font-weight:600; line-height:2; margin-bottom:8px; }
+.goals b { float:right; color:#ffd166; }
+.goals [data-done=true] { color:#62e2c3; }
+.ding-launch-screen {
+  inset:0; z-index:10; isolation:isolate;
+  background:radial-gradient(ellipse at 50% 100%, #102234 20%, transparent 75%),
+    linear-gradient(#0e1c32, #24516a 50%, #fa9465 99%);
+}
+.ding-launch-screen::before, .ding-launch-screen::after { display:none; }
+.skyline {
+  display:flex; align-items:end; position:absolute; inset:0; z-index:-1;
+  background:radial-gradient(circle at 15% 39%, #ffda88 0 6%, transparent 6.2%);
+}
+.skyline i {
+  flex:1; background:linear-gradient(#12253900,#091729 95%),
+    repeating-linear-gradient(90deg,#102335 0 6px,transparent 6px 10px),
+    repeating-linear-gradient(#102335 0 8px,#eaba70 8px 13px);
+  border-top:4px solid #0d2032;
+}
+.skyline i:nth-child(odd) { filter: hue-rotate(125deg); }
+.ding-launch-screen > p:not(.ding-launch-kicker), .ding-launch-meta { color:white; text-shadow:0 1px 4px #000; }
+.ding-launch-screen h2 { text-shadow:0 2px 6px #091729; }
+.ding-dialog { max-height:94dvh; overflow:auto; }
+@media (max-width:640px) {
+  .ding-mission-strip { gap:4px; padding:0 5px; font-size:10px; }
+  .ding-mission-strip strong { font-size:11px; }
+  .ding-launch-screen > p:not(.ding-launch-kicker) { font-size:12px; }
+  .skyline { background:none; }
+  .skyline i { max-height:28%; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .fare { animation: fare-in .22s ease-out; }
+  @keyframes fare-in { from { transform: translateY(7px); opacity:0; } }
+}
+.ding-floor-label .ding-floor-name { align-self:center; }
+.ding-launch-meta { background:#101d2eee; padding:4px 8px; border-radius:5px; }
+.skyline i:nth-child(odd) { filter:none; background-color:#4aa997; }
+.ding-control-hint { font-size:11px; }
+@media(max-width:640px) {
+  .skyline i { max-height:38%; }
+  .skyline i:nth-child(even) { max-height:20%; }
+}

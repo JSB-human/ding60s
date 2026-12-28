@@ -227,3 +227,27 @@ test("rank thresholds map to readable grades", () => {
     moves: 9,
   }).grade, "D");
 });
+
+test("combo reward pays once even after a broken streak", () => {
+  const game = startGame(1);
+  const rider = {...game.onboard[0], destinationFloor: 2};
+  const ride = bestCombo => moveElevator({...game, onboard:[rider], combo:4, bestCombo}, 1);
+  assert.equal(ride(4).score - ride(5).score, 150);
+});
+
+test("calls on the parked floor board immediately", () => {
+  const game = startGame(42);
+  const first = advanceTime(game, game.nextSpawnInMs);
+  const origin = first.history.find(e => e.atMs > 0).floor;
+  const parked = advanceTime({...game, currentFloor:origin, onboard:[]}, game.nextSpawnInMs);
+  assert.equal(parked.onboard.length, 1);
+  assert.equal(parked.waiting.length, 0);
+});
+
+test("one stop can earn both transport and combo rewards", () => {
+  const game = startGame(1);
+  const rider = {...game.onboard[0], destinationFloor: 2};
+  const ride = bestCombo => moveElevator({...game, delivered:14, onboard:[rider], combo:4, bestCombo}, 1);
+  assert.equal(ride(4).history.at(-1).message, "미션 성공 +450");
+  assert.equal(ride(5).history.at(-1).message, "미션 성공 +300");
+});

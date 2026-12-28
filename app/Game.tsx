@@ -13,6 +13,7 @@ import {
   createGame,
   dailySeed,
   FLOOR_COUNT,
+  MISSIONS,
   moveElevator,
   ONBOARD_CAPACITY,
   rankForRun,
@@ -26,7 +27,7 @@ import "./game.css";
 const STORAGE_KEY = "ding60:progress:v1";
 const STORAGE_VERSION = 1;
 const SWIPE_THRESHOLD = 28;
-const MOVE_COOLDOWN_MS = 220;
+const MOVE_COOLDOWN_MS = 180;
 
 const FLOOR_LABELS: Record<number, string> = {
   1: "로비",
@@ -34,16 +35,16 @@ const FLOOR_LABELS: Record<number, string> = {
   3: "스튜디오",
   4: "오피스",
   5: "라운지",
-  6: "스폰서 슬롯",
+  6: "정원",
   7: "회의실",
-  8: "네온 광고 슬롯",
+  8: "갤러리",
   9: "루프탑",
 };
 
 const TUTORIAL_STEPS = [
   {
-    title: "한 손으로 한 층씩",
-    body: "큰 위·아래 버튼을 누르거나 빌딩을 스와이프하세요. 키보드 방향키도 됩니다.",
+    title: "가고 싶은 층을 누르세요",
+    body: "층이나 좌석을 누르면 그 층까지 이동해요. 버튼·방향키·스와이프로 한 층씩 이동할 수도 있어요.",
   },
   {
     title: "승하차는 자동",
@@ -51,7 +52,7 @@ const TUTORIAL_STEPS = [
   },
   {
     title: "60초의 최적 동선",
-    body: "기다림이 길면 손님이 떠납니다. 같은 오늘의 배치를 다시 풀며 최고 기록을 만드세요.",
+    body: "손님을 놓치면 콤보가 끊겨요. 대기 막대가 사라지기 전에 태우세요.",
   },
 ] as const;
 
@@ -311,6 +312,9 @@ export function Game() {
   );
   const [toast, setToast] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [target, setTarget] = useState<number | null>(null);
+  const mission = MISSIONS.find(({stat, goal}) => game[stat] < goal);
+  const swiped = useRef(false);
   const pointerStartY = useRef<number | null>(null);
   const nextMoveAt = useRef(0);
   const gameRootRef = useRef<HTMLElement | null>(null);
@@ -345,6 +349,9 @@ export function Game() {
     return grouped;
   }, [game.waiting]);
   const recentHistory = useMemo(() => game.history.slice(-7).reverse(), [game.history]);
+  const feedback = recentHistory.filter(e => game.elapsedMs - e.atMs < 1050 &&
+    (e.type === "deliver" || e.type === "miss"));
+  const reward = feedback.find(e => e.message.startsWith("미션")) ?? feedback[0];
   const modalOpen =
     tutorialStep !== null ||
     game.status === "ended" ||
@@ -372,8 +379,9 @@ export function Game() {
     const interval = window.setInterval(() => {
       const now = performance.now();
       const previous = lastTick.current ?? now;
-      lastTick.current = now;
-      setGame((current) => advanceTime(current, Math.max(0, now - previous)));
+      const delta = Math.floor(now - previous);
+      lastTick.current = previous + delta;
+      setGame(current => advanceTime(current, delta));
     }, 100);
 
     return () => window.clearInterval(interval);
@@ -448,26 +456,30 @@ export function Game() {
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, [game.status]);
 
-  const move = useCallback(
-    (direction: MoveDirection) => {
-      const now = performance.now();
-      if (paused || now < nextMoveAt.current) {
-        return;
-      }
-      nextMoveAt.current = now + MOVE_COOLDOWN_MS;
-      setGame((current) => {
-        if (current.status !== "playing") {
-          return current;
-        }
-        const next = moveElevator(current, direction);
-        if (next === current) {
-          setAnnouncement("그 방향으로는 더 이동할 수 없습니다.");
-        }
-        return next;
-      });
-    },
-    [paused],
-  );
+  const move = useCallback((direction: MoveDirection) => {
+    if (paused || game.status !== "playing") return;
+    setTarget(null);
+    const now = performance.now();
+    if (now < nextMoveAt.current || game.currentFloor + direction < 1 ||
+        game.currentFloor + direction > FLOOR_COUNT) return;
+    nextMoveAt.current = now + MOVE_COOLDOWN_MS;
+    setGame(current => moveElevator(current, direction));
+  }, [paused, game.status, game.currentFloor]);
+
+  useEffect(() => {
+    if (target === null || paused || game.status !== "playing") return;
+    const direction = target > game.currentFloor ? 1 : -1;
+    const timer = window.setTimeout(() => {
+      nextMoveAt.current = performance.now() + MOVE_COOLDOWN_MS;
+      setGame(current => moveElevator(current, direction));
+      if (game.currentFloor + direction === target) setTarget(null);
+    }, Math.max(0, nextMoveAt.current - performance.now()));
+    return () => window.clearTimeout(timer);
+  }, [game.currentFloor, game.status, paused, target]);
+
+  const selectFloor = useCallback((floor: number) => {
+    setTarget(floor === game.currentFloor ? null : floor);
+  }, [game.currentFloor]);
 
   const togglePause = useCallback(() => {
     if (game.status !== "playing" || tutorialStep !== null) {
@@ -478,20 +490,23 @@ export function Game() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowUp") {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (/^[1-9]$/.test(event.key) && !paused && game.status === "playing") {
+        selectFloor(Number(event.key));
+      } else if (event.key === "ArrowUp") {
         event.preventDefault();
         move(1);
       } else if (event.key === "ArrowDown") {
         event.preventDefault();
         move(-1);
-      } else if (event.key.toLowerCase() === "p") {
+      } else if (!event.repeat && event.key.toLowerCase() === "p") {
         event.preventDefault();
         togglePause();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [move, togglePause]);
+  }, [move, togglePause, paused, game.status, selectFloor]);
 
   useEffect(() => {
     if (!modalOpen) {
@@ -567,6 +582,7 @@ export function Game() {
   const beginRun = useCallback(() => {
     requestMobileFullscreen();
     const needsTutorial = !progress.tutorialSeen;
+    setTarget(null);
     runSaved.current = false;
     nextMoveAt.current = 0;
     previousStats.current = { delivered: 0, missed: 0, floor: 1 };
@@ -672,6 +688,7 @@ export function Game() {
   }, [game, showToast, todaySeed]);
 
   const onPointerDown = useCallback((event: React.PointerEvent<HTMLElement>) => {
+    swiped.current = false;
     pointerStartY.current = event.clientY;
   }, []);
 
@@ -684,6 +701,7 @@ export function Game() {
       }
       const delta = event.clientY - start;
       if (Math.abs(delta) >= SWIPE_THRESHOLD) {
+        swiped.current = true;
         move(delta < 0 ? 1 : -1);
       }
     },
@@ -746,8 +764,6 @@ export function Game() {
 
           <div
             className="ding-screen"
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
           >
             <div className="ding-hud" aria-label="운행 현황">
               <div
@@ -777,7 +793,7 @@ export function Game() {
 
             <div className="ding-mission-strip">
               <span className="ding-live-dot" data-live={game.status === "playing"} />
-              <strong>{game.status === "playing" ? "출근 러시" : "오늘의 미션"}</strong>
+              <strong>{mission ? mission.label + " " + game[mission.stat] + "/" + mission.goal + "  +" + mission.reward : "미션 완료!"}</strong>
               <span>운송 {game.delivered}</span>
               <span>대기 {game.waiting.length}</span>
               <span>놓침 {game.missed}</span>
@@ -786,6 +802,8 @@ export function Game() {
             <div
               aria-label={`현재 ${game.currentFloor}층. 대기 ${game.waiting.length}명, 탑승 ${game.onboard.length}명.`}
               className="ding-building"
+              onPointerDown={onPointerDown}
+              onPointerUp={onPointerUp}
               role="region"
             >
               <div aria-hidden="true" className="ding-building-sign">
@@ -795,7 +813,15 @@ export function Game() {
                 const waiting = waitingByFloor.get(floor) ?? [];
                 const active = floor === game.currentFloor;
                 return (
-                  <div className="ding-floor" data-active={active} key={floor}>
+                  <div className="ding-floor" data-active={active} key={floor}
+                    data-drop={game.onboard.some(p => p.destinationFloor === floor)}
+                    data-target={target === floor}>
+                    <button className="floor-hit" disabled={game.status !== "playing"}
+                      aria-label={floor + "층 이동, 대기 " + waiting.length + "명"}
+                      onClick={event => { if (!event.detail || !swiped.current) selectFloor(floor); }} />
+                    {reward?.floor === floor && <b className="fare" key={game.delivered + game.missed}>
+                      {reward.type === "miss" ? "콤보 종료" : reward.message.startsWith("미션") ? reward.message : "+" + reward.points + "점"}
+                    </b>}
                     <div className="ding-floor-label">
                       <span className="ding-floor-number">{floor}</span>
                       <span className="ding-floor-unit">F</span>
@@ -814,6 +840,7 @@ export function Game() {
                             <i className="ding-person-body" />
                           </span>
                           <strong>{passengerLabel(passenger)}</strong>
+                          <i className="patience" style={{width: (100 * passenger.patienceMs / passenger.maxPatienceMs) + "%"}} />
                         </span>
                       ))}
                       {waiting.length > 3 ? (
@@ -852,14 +879,17 @@ export function Game() {
 
               {game.status === "idle" ? (
                 <div className="ding-launch-screen">
-                  <div aria-hidden="true" className="ding-launch-rays" />
+                  <div aria-hidden="true" className="skyline">
+                    {[68,44,54,29,18,23,12,15,24,36,60,43,78].map((height,i) =>
+                      <i key={i} style={{height: height + "%"}} />)}
+                  </div>
                   <p className="ding-launch-kicker">60초 엘리베이터 아케이드</p>
                   <div className="ding-launch-clock">
                     <strong>60</strong>
                     <span>초</span>
                   </div>
                   <h2>빌딩의 아침을 구하라</h2>
-                  <p>승객을 태우고 콤보를 이어 최고 기록에 도전하세요.</p>
+                  <p>층을 눌러 이동하고 승객을 연속 하차시키세요.</p>
                   <button
                     className="ding-play-button"
                     onClick={beginRun}
@@ -888,7 +918,7 @@ export function Game() {
               {Array.from({ length: ONBOARD_CAPACITY }, (_, index) => {
                 const passenger = game.onboard[index];
                 return (
-                  <span
+                  <button disabled={!passenger} onClick={() => passenger && selectFloor(passenger.destinationFloor)}
                     aria-label={passenger ? `목적지 ${passenger.destinationFloor}층 승객` : "빈 좌석"}
                     className={`ding-seat ${passenger ? "is-filled" : ""} ${passenger?.vip ? "is-vip" : ""}`}
                     key={index}
@@ -901,7 +931,7 @@ export function Game() {
                     ) : (
                       <span aria-hidden="true">+</span>
                     )}
-                  </span>
+                  </button>
                 );
               })}
             </div>
@@ -941,7 +971,7 @@ export function Game() {
             </div>
 
             <p className="ding-control-hint">
-              스와이프 · 방향키 · 버튼 모두 지원
+              층 선택 1–9 · 일시정지 P · 스와이프 · 방향키 · 버튼 모두 지원
             </p>
 
             <div className="ding-event-ticker" aria-live="off">
@@ -960,19 +990,19 @@ export function Game() {
             </div>
             <div className="ding-record-grid">
               <div>
-                <span>BEST SCORE</span>
+                <span>최고 점수</span>
                 <strong>{progress.bestScore.toLocaleString()}</strong>
               </div>
               <div>
-                <span>BEST COMBO</span>
+                <span>최고 콤보</span>
                 <strong>x{progress.bestCombo}</strong>
               </div>
               <div>
-                <span>STREAK</span>
-                <strong>{progress.streak} DAY</strong>
+                <span>연속 출석</span>
+                <strong>{progress.streak}일</strong>
               </div>
               <div>
-                <span>RUNS</span>
+                <span>운행 횟수</span>
                 <strong>{progress.runs}</strong>
               </div>
             </div>
@@ -980,7 +1010,7 @@ export function Game() {
 
           <section className="ding-deck-card">
             <div className="ding-deck-heading">
-              <span>PASSENGER DECK</span>
+              <span>탑승객</span>
               <strong>{game.onboard.length}/{ONBOARD_CAPACITY}</strong>
             </div>
             <div className="ding-manifest">
@@ -989,7 +1019,7 @@ export function Game() {
                 return (
                   <div className={passenger ? "is-filled" : ""} key={index}>
                     <span>{index + 1}</span>
-                    <strong>{passenger ? `→ ${passenger.destinationFloor}F` : "EMPTY"}</strong>
+                    <strong>{passenger ? `→ ${passenger.destinationFloor}F` : "빈자리"}</strong>
                   </div>
                 );
               })}
@@ -998,8 +1028,14 @@ export function Game() {
 
           <section className="ding-deck-card ding-feed-card">
             <div className="ding-deck-heading">
-              <span>LIVE LOG</span>
+              <span>오늘의 미션</span>
               <strong>{game.status === "playing" ? "ON AIR" : "STANDBY"}</strong>
+            </div>
+            <div className="goals">
+              {MISSIONS.map(m => <div key={m.goal} data-done={game[m.stat] >= m.goal}>
+                {m.label} {Math.min(game[m.stat], m.goal)}/{m.goal}
+                <b>{game[m.stat] >= m.goal ? "✓ " : ""}+{m.reward}</b>
+              </div>)}
             </div>
             <ul className="ding-feed">
               {recentHistory.length === 0 ? (
@@ -1020,7 +1056,7 @@ export function Game() {
 
           <section className="ding-deck-stats">
             <div>
-              <span>DELIVERED</span>
+              <span>운송</span>
               <strong>{game.delivered}</strong>
             </div>
             <div>
@@ -1028,7 +1064,7 @@ export function Game() {
               <strong>{game.missed}</strong>
             </div>
             <div>
-              <span>EFFICIENCY</span>
+              <span>이동 효율</span>
               <strong>{formatEfficiency(efficiency)}</strong>
             </div>
           </section>
@@ -1055,6 +1091,7 @@ export function Game() {
             >
               ▶ 운행 재개
             </button>
+            <button className="ding-dialog-button" onClick={beginRun}>기록을 버리고 다시 시작</button>
             {isFullscreen ? (
               <button className="ding-dialog-button" onClick={exitGameFullscreen} type="button">
                 전체화면 종료
@@ -1122,22 +1159,22 @@ export function Game() {
             <p className="ding-dialog-kicker">SHIFT COMPLETE</p>
             <div className="ding-grade">{rank.grade}</div>
             <h2>{rank.rank}</h2>
-            <p>{rank.headline}</p>
+            <p>미션 {MISSIONS.filter(m => game[m.stat] >= m.goal).length}/3 · 놓친 승객 {game.missed}명 · 최고 {progress.bestScore.toLocaleString()}점</p>
             <div className="ding-result-grid">
               <div>
                 <span>점수</span>
                 <strong>{game.score.toLocaleString()}</strong>
               </div>
               <div>
-                <span>DELIVERED</span>
+                <span>운송</span>
                 <strong>{game.delivered}</strong>
               </div>
               <div>
-                <span>BEST COMBO</span>
+                <span>최고 콤보</span>
                 <strong>x{game.bestCombo}</strong>
               </div>
               <div>
-                <span>EFFICIENCY</span>
+                <span>이동 효율</span>
                 <strong>{formatEfficiency(efficiency)}</strong>
               </div>
             </div>
@@ -1149,6 +1186,7 @@ export function Game() {
               >
                 ↻ 같은 문제 재도전
               </button>
+              <button className="ding-dialog-button" onClick={() => setGame(createGame(todaySeed))}>로비로</button>
               <button className="ding-dialog-button" onClick={handleShare} type="button">
                 결과 공유
               </button>
