@@ -1,24 +1,12 @@
+@import "@fontsource/black-han-sans";
 :root {
-  color-scheme: dark;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(78, 108, 142, 0.24), transparent 42%),
-    #0a0f17;
-  --bg: #0a0f17;
-  --panel: #15202d;
-  --panel-strong: #1b2838;
-  --line: #34465a;
-  --line-strong: #536b84;
-  --cyan: #62e2c3;
-  --teal: #3dc4aa;
-  --amber: #ffd166;
-  --pink: #f67b72;
-  --ink: #f5f7fa;
-  --muted: #a9b6c4;
-  --danger: #ff776e;
-  --ok: #62e2c3;
+  font-family: system-ui, "Malgun Gothic", sans-serif;
+  --ink:#302437;
+  --sun:#ffcf43;
+  --paper:#fff9e6;
+  --display:"Black Han Sans",sans-serif;
+  background:#a0e1f2;
 }
-
 * {
   box-sizing: border-box;
 }

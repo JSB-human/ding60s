@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: "%s | 딩! 60초",
     },
     description:
-      "60초 동안 9층 빌딩 엘리베이터를 한 손으로 조작해 승객을 목적층에 내려 보내는 한국어 네온 아케이드 게임.",
+      "60초 동안 9층 빌딩 엘리베이터를 한 손으로 조작해 승객을 목적층에 내려 보내는 한국어 아케이드 게임.",
     applicationName: "딩! 60초",
     manifest: "/manifest.webmanifest",
     keywords: [
@@ -63,8 +63,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#07111f",
-  colorScheme: "dark",
+  themeColor: "#a0e1f2",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
