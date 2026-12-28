@@ -34,6 +34,7 @@ export interface GameState {
   score: number;
   combo: number;
   bestCombo: number;
+  feverUntilMs: number;
   delivered: number;
   missed: number;
   moves: number;
@@ -149,6 +150,7 @@ function createEmptyState(seed: number, status: GameStatus): GameState {
     score: 0,
     combo: 0,
     bestCombo: 0,
+    feverUntilMs: 0,
     delivered: 0,
     missed: 0,
     moves: 0,
@@ -278,7 +280,8 @@ function calculateDeliveryPoints(state: GameState, passenger: Passenger): number
   const comboBonus = Math.min(state.combo, 8) * 12;
   const vipBonus = passenger.vip ? 75 : 0;
   const efficiencyBonus = Math.round(calculateEfficiency(state.delivered + 1, state.moves) * 24);
-  return 110 + timeBonus + comboBonus + vipBonus + efficiencyBonus;
+  const base = 110 + timeBonus + comboBonus + vipBonus + efficiencyBonus;
+  return state.elapsedMs < state.feverUntilMs ? Math.round(base * 1.5) : base;
 }
 
 export const MISSIONS = [
@@ -310,6 +313,7 @@ function resolveFloorStop(state: GameState): GameState {
     const points = bonus + calculateDeliveryPoints(nextState, passenger);
     nextState.delivered += 1;
     nextState.combo += 1;
+    if (nextState.combo % 5 === 0) nextState.feverUntilMs = nextState.elapsedMs + 6000;
     nextState.bestCombo = Math.max(nextState.bestCombo, nextState.combo);
     nextState.score += points;
     entries.push({
@@ -386,6 +390,7 @@ function expireWaitingPassengers(state: GameState): GameState {
     waiting: kept,
     missed: state.missed + missed.length,
     combo: 0,
+    feverUntilMs: 0,
     score: Math.max(0, state.score - penalty),
     history: appendHistory(
       state.history,
@@ -574,10 +579,10 @@ export function rankForRun(
     - stats.missed * 32
     + Math.round(efficiency * 80);
 
-  if (composite >= 15_000) {
+  if (composite >= 15_000 && efficiency >= 0.24) {
     return {
       grade: "S",
-      rank: "네온 전설",
+      rank: "전설의 안내원",
       headline: "빌딩의 아침을 혼자 살려냈습니다.",
       efficiency,
     };

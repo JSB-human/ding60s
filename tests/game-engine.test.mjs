@@ -251,3 +251,22 @@ test("one stop can earn both transport and combo rewards", () => {
   assert.equal(ride(4).history.at(-1).message, "미션 성공 +450");
   assert.equal(ride(5).history.at(-1).message, "미션 성공 +300");
 });
+
+test("five consecutive deliveries start six seconds of fever on following fares", () => {
+  const game = startGame(1);
+  const ride = {...game, onboard: game.onboard.slice(0,2).map((r,i) => ({...r,destinationFloor: i+2})), bestCombo:4,combo:4};
+  const five = moveElevator(ride,1);
+  assert.equal(five.feverUntilMs, 6000);
+  const normal = moveElevator({...five,feverUntilMs:0},1).score - five.score;
+  assert.equal(moveElevator(five,1).score - five.score, Math.round(normal * 1.5));
+  assert.equal(moveElevator({...five,elapsedMs:6000},1).score - five.score,normal);
+  const miss = advanceTime({...five,waiting:[{...game.onboard[2],patienceMs:1}]},1);
+  assert.equal(miss.feverUntilMs,0);
+  assert.equal(miss.combo,0);
+});
+
+test("S requires efficient routing even during fever", () => {
+  const stats = {score:16000,delivered:24,bestCombo:24,missed:0};
+  assert.equal(rankForRun({...stats,moves:100}).grade,"S");
+  assert.equal(rankForRun({...stats,moves:120}).grade,"A");
+});
