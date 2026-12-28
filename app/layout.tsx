@@ -25,11 +25,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(origin),
     title: {
-      default: "딩! 60초 | 빌딩의 아침을 구하라",
+      default: "딩! 60초 | 그랜드 호텔",
       template: "%s | 딩! 60초",
     },
     description:
-      "60초 동안 9층 빌딩 엘리베이터를 한 손으로 조작해 승객을 목적층에 내려 보내는 한국어 아케이드 게임.",
+      "구름 위 호텔에서 정차 순서를 설계하고 동물 손님을 태우는 60초 엘리베이터 전략 게임.",
     applicationName: "딩! 60초",
     manifest: "/manifest.webmanifest",
     keywords: [
@@ -41,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ],
     openGraph: {
       title: "딩! 60초",
-      description: "빌딩의 아침을 구하라",
+      description: "그랜드 호텔",
       locale: "ko_KR",
       type: "website",
       images: [
@@ -49,14 +49,14 @@ export async function generateMetadata(): Promise<Metadata> {
           url: previewImage,
           width: 1536,
           height: 1024,
-          alt: "딩! 60초 - 빌딩의 아침을 구하라",
+          alt: "딩! 60초 - 그랜드 호텔",
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
       title: "딩! 60초",
-      description: "빌딩의 아침을 구하라",
+      description: "그랜드 호텔",
       images: [previewImage],
     },
   };
@@ -64,8 +64,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: "#a0e1f2",
-  colorScheme: "light",
+  themeColor: "#071923",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({

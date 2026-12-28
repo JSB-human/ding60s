@@ -1,11 +1,11 @@
 @import "@fontsource/black-han-sans";
 :root {
   font-family: system-ui, "Malgun Gothic", sans-serif;
-  --ink:#302437;
+  --ink:#fff4de;
   --sun:#ffcf43;
   --paper:#fff9e6;
   --display:"Black Han Sans",sans-serif;
-  background:#a0e1f2;
+  background:#071923;
 }
 * {
   box-sizing: border-box;

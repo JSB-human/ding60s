@@ -31,9 +31,9 @@ test("server renders the Korean elevator game shell", async () => {
   const html = await response.text();
   assert.match(html, /<html[^>]+lang="ko-KR"/i);
   assert.match(html, /딩! 60초/);
-  assert.match(html, /빌딩의 아침을 구하라/);
+  assert.match(html, /그랜드 호텔/);
   assert.match(html, /오늘의 60초 시작/);
-  assert.match(html, /스와이프 · 방향키 · 버튼 모두 지원/);
+  assert.match(html, /예약은 세 곳, 좌석은 네 개/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton|Building your site/i);
 });
 

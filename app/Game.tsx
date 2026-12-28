@@ -14,13 +14,15 @@ import {
   dailySeed,
   FLOOR_COUNT,
   MISSIONS,
+  MAX_STOPS,
+  routeForecast,
   ONBOARD_CAPACITY,
   rankForRun,
   startGame,
   type GameState,
   type Passenger,
 } from "./lib/game-engine";
-import { Resident, RoomView } from "./Residents";
+import { Resident } from "./Residents";
 import { useLift } from "./useLift";
 import "./game.css";
 
@@ -32,40 +34,27 @@ const SWIPE_THRESHOLD = 28;
 const FLOOR_LABELS: Record<number, string> = {
   1: "로비",
   2: "카페",
-  3: "스튜디오",
-  4: "오피스",
+  3: "수영장",
+  4: "서재",
   5: "라운지",
   6: "정원",
-  7: "회의실",
+  7: "천문대",
   8: "갤러리",
   9: "루프탑",
 };
 
-const ROOMS = [
-  null,
-  <g key="bell"><path d="M6 29a14 14 0 0 1 28 0ZM3 33h34M20 15V9m-4 0h8" fill="#ffbd32"/></g>,
-  <g key="cup"><path d="M28 16h5a5 5 0 0 1 0 10h-5M4 34h31M13 10l2-5m6 5 2-5"/><path d="M5 15h24q0 17-12 17T5 15Z" fill="#ff9073"/></g>,
-  <g key="camera"><path d="M3 13h8l4-6h10l4 6h8v20H3Z" fill="#a79bde"/><circle cx="20" cy="22" r="7" fill="white"/></g>,
-  <g key="office"><rect x="3" y="6" width="34" height="22" rx="3" fill="#81ccea"/><path d="M20 28v6m-9 0h18M10 16l4-4m0 9 9-9"/></g>,
-  <g key="sofa"><rect x="7" y="9" width="26" height="18" rx="6" fill="#ff9980"/><path d="M3 30V19h7v5h20v-5h7v11ZM8 30v4m24-4v4" fill="#ff9980"/></g>,
-  <g key="pot"><path d="M20 23Q1 23 4 8Q18 8 20 23Q19 4 35 4Q36 21 20 23Z" fill="#51c9a4"/><path d="M10 23h20l-3 13H13Z" fill="#fc8555"/></g>,
-  <g key="talk"><path d="M3 7h34v20H20l-9 7v-7H3Z" fill="#87dcb5"/><path d="M10 17h2m7 0h2m7 0h2"/></g>,
-  <g key="art"><path d="M3 6h34v28H3Z" fill="#9eddfa"/><circle cx="26" cy="14" r="4" fill="#ffda45"/><path d="m3 29 11-12 9 10 6-4 8 8v3H3Z" fill="#80c38b"/></g>,
-  <g key="sun"><circle cx="20" cy="20" r="10" fill="#ffce38"/><path d="M20 2v4m0 28v4M2 20h4m28 0h4M7 7l3 3m20 20 3 3M7 33l3-3m20-20 3-3"/></g>,
-];
-
 const TUTORIAL_STEPS = [
   {
-    title: "가고 싶은 층을 누르세요",
-    body: "층이나 아래 목적층을 탭하세요. 위아래 버튼을 꾹 누르거나 건물을 쓸어도 이동해요.",
+    title: "정차할 층을 예약하세요",
+    body: "층이나 아래 탑승권을 누르면 최대 세 곳까지 순서대로 가요. 지나치는 층에서는 문이 열리지 않아요. 예약을 누르면 취소돼요. 빨간 예약은 도착이 늦어요.",
   },
   {
-    title: "승하차는 자동",
-    body: "가운데 버튼을 누르면 가장 급한 손님에게 가요. 네 자리가 차면 먼저 손님을 내려주세요.",
+    title: "네 자리를 누구에게 줄까요?",
+    body: "층을 누르면 빈자리만큼 태워요. 손님 얼굴을 누르면 그 손님만 태워요. 왕관 손님은 180점 추가! 하차는 정차할 때 자동이에요.",
   },
   {
-    title: "5콤보마다 피버!",
-    body: "6초간 하차 점수가 1.5배! 대기 막대가 사라지면 손님이 떠나고 콤보와 피버가 끝나요.",
+    title: "동선을 짧게, 하차는 함께",
+    body: "우회 없이 도착하면 80점, 같은 층에 함께 내리는 두 번째 손님부터 160점 추가! 5콤보마다 6초간 기본 운임이 1.5배가 돼요.",
   },
 ] as const;
 
@@ -75,6 +64,7 @@ interface PersistedProgress {
   bestCombo: number;
   runs: number;
   tutorialSeen: boolean;
+  routeTutorial?: boolean;
   audioEnabled: boolean;
   lastPlayedDate: string;
   streak: number;
@@ -125,7 +115,8 @@ function safeProgress(value: unknown): PersistedProgress {
     bestScore: Math.max(0, Math.floor(candidate.bestScore)),
     bestCombo: Math.max(0, Math.floor(candidate.bestCombo)),
     runs: Math.max(0, Math.floor(candidate.runs)),
-    tutorialSeen: candidate.tutorialSeen,
+    tutorialSeen: candidate.tutorialSeen && candidate.routeTutorial === true,
+    routeTutorial: candidate.routeTutorial,
     audioEnabled: candidate.audioEnabled,
     lastPlayedDate: candidate.lastPlayedDate,
     streak: Math.max(0, Math.floor(candidate.streak)),
@@ -166,7 +157,7 @@ function seedLabel(seed: number): string {
 
 function passengerTone(passenger: Passenger): string {
   if (passenger.vip) {
-    return "is-vip";
+    return passenger.patienceMs <= 3000 ? "is-vip is-critical" : "is-vip";
   }
   const ratio = passenger.patienceMs / passenger.maxPatienceMs;
   if (ratio <= 0.3) {
@@ -188,7 +179,7 @@ function shareText(game: GameState, seed: number): string {
     `딩! 60초 — ${rank.grade} ${rank.rank}`,
     `점수 ${game.score} · 운송 ${game.delivered}명 · 최고 콤보 ${game.bestCombo}`,
     `오늘의 도전 ${seedLabel(seed)}`,
-    "빌딩의 아침을 구하라.",
+    "그랜드 호텔에서 내 기록에 도전해 보세요.",
   ].join("\n");
 }
 
@@ -221,17 +212,17 @@ function makeResultCard(game: GameState, seed: number): Promise<Blob> {
 
     const rank = rankForRun(game);
     const gradient = context.createLinearGradient(0, 0, 1_200, 630);
-    gradient.addColorStop(0, "#fff4cd");
-    gradient.addColorStop(1, "#ffc867");
+    gradient.addColorStop(0, "#123c42");
+    gradient.addColorStop(1, "#071923");
     context.fillStyle = gradient;
     context.fillRect(0, 0, 1_200, 630);
 
-    context.fillStyle = "rgba(48,36,55,0.12)";
+    context.fillStyle = "rgba(235,189,115,0.12)";
     for (let floor = 0; floor < 9; floor += 1) {
       context.fillRect(720, 60 + floor * 58, 390, 42);
     }
 
-    context.strokeStyle = "#c4342e";
+    context.strokeStyle = "#ffcd72";
     context.lineWidth = 12;
     context.lineCap = "round";
     context.beginPath();
@@ -252,26 +243,26 @@ function makeResultCard(game: GameState, seed: number): Promise<Blob> {
     }
     context.stroke();
 
-    context.fillStyle = "#302437";
+    context.fillStyle = "#fff1d8";
     context.font = "800 34px system-ui, sans-serif";
-    context.fillText("오늘의 운행 성적표", 70, 82);
-    context.fillStyle = "#302437";
+    context.fillText("그랜드 호텔 · 운행 성적표", 70, 82);
+    context.fillStyle = "#fff1d8";
     context.font = "900 86px system-ui, sans-serif";
     context.fillText("딩! 60초", 64, 180);
-    context.fillStyle = "#c4342e";
+    context.fillStyle = "#ffcd72";
     context.font = "900 62px system-ui, sans-serif";
     context.fillText(`${rank.grade} · ${game.score}점`, 70, 280);
-    context.fillStyle = "#302437";
+    context.fillStyle = "#fff1d8";
     context.font = "700 34px system-ui, sans-serif";
     context.fillText(rank.rank, 72, 338);
-    context.fillStyle = "#302437";
+    context.fillStyle = "#fff1d8";
     context.font = "600 28px system-ui, sans-serif";
     context.fillText(`운송 ${game.delivered}명`, 72, 420);
     context.fillText(`최고 콤보 ${game.bestCombo}`, 72, 468);
     context.fillText(`오늘의 도전 ${seedLabel(seed)}`, 72, 516);
-    context.fillStyle = "#c4342e";
+    context.fillStyle = "#ffcd72";
     context.font = "800 26px system-ui, sans-serif";
-    context.fillText("빌딩의 아침을 구하라", 72, 572);
+    context.fillText("그랜드 호텔", 72, 572);
 
     canvas.toBlob((blob) => {
       if (blob) {
@@ -341,10 +332,11 @@ export function Game() {
   const [toast, setToast] = useState("");
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const {target, selectFloor, move, directionButton, resetLift, release} = useLift(game, setGame, paused);
+  const {target, selectFloor, move, cancel} = useLift(game, setGame, paused);
+  const forecast = routeForecast(game);
   const urgent = game.onboard.length < ONBOARD_CAPACITY
     ? game.waiting.reduce<Passenger | undefined>((best, p) =>
-        !best || p.patienceMs < best.patienceMs ? p : best, undefined)
+        !game.route.some(stop => stop.floor === p.originFloor) && (!best || p.patienceMs < best.patienceMs) ? p : best, undefined)
     : undefined;
   const fever = Math.max(0, game.feverUntilMs - game.elapsedMs);
   const mission = MISSIONS.find(({stat, goal}) => game[stat] < goal);
@@ -380,6 +372,7 @@ export function Game() {
       group.push(passenger);
       grouped.set(passenger.originFloor, group);
     }
+    for (const group of grouped.values()) group.sort((a, b) => a.patienceMs - b.patienceMs);
     return grouped;
   }, [game.waiting]);
   const recentHistory = useMemo(() => game.history.slice(-7).reverse(), [game.history]);
@@ -419,7 +412,7 @@ export function Game() {
       const delta = Math.floor(now - previous);
       lastTick.current = previous + delta;
       setGame(current => advanceTime(current, delta));
-    }, 100);
+    }, 50);
 
     return () => window.clearInterval(interval);
   }, [game.status, paused]);
@@ -485,28 +478,29 @@ export function Game() {
   useEffect(() => {
     const onVisibilityChange = () => {
       if (document.hidden && game.status === "playing") {
-        release();
         setPaused(true);
         setAnnouncement("화면이 가려져 게임을 자동으로 멈췄습니다.");
       }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
-  }, [game.status, release]);
+  }, [game.status]);
 
   const togglePause = useCallback(() => {
     if (game.status !== "playing" || tutorialStep !== null) {
       return;
     }
-    release();
     setPaused((current) => !current);
-  }, [game.status, tutorialStep, release]);
+  }, [game.status, tutorialStep]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (/^[1-9]$/.test(event.key) && !paused && game.status === "playing") {
         selectFloor(Number(event.key));
+      } else if (event.key === "Backspace" && game.status === "playing" && !paused) {
+        event.preventDefault();
+        cancel(game.route.length - 1);
       } else if (event.key === "ArrowUp") {
         event.preventDefault();
         move(1);
@@ -520,7 +514,7 @@ export function Game() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [move, togglePause, paused, game.status, selectFloor]);
+  }, [move, togglePause, paused, game.status, selectFloor, cancel, game.route.length]);
 
   useEffect(() => {
     if (!modalOpen) {
@@ -592,7 +586,6 @@ export function Game() {
 
   const beginRun = useCallback(() => {
     const needsTutorial = !progress.tutorialSeen;
-    resetLift();
     runSaved.current = false;
     previousStats.current = { delivered: 0, missed: 0, floor: 1 };
     setGame(startGame(todaySeed));
@@ -602,11 +595,11 @@ export function Game() {
     if (progress.audioEnabled) {
       playTone("start");
     }
-  }, [progress.audioEnabled, progress.tutorialSeen, todaySeed, resetLift]);
+  }, [progress.audioEnabled, progress.tutorialSeen, todaySeed]);
 
   const finishTutorial = useCallback(() => {
     setProgress((current) => {
-      const next = { ...current, tutorialSeen: true };
+      const next = { ...current, tutorialSeen: true, routeTutorial: true };
       saveProgress(next);
       return next;
     });
@@ -725,7 +718,7 @@ export function Game() {
       >
         <section className="ding-cabinet">
           <header className="ding-topbar">
-            <div className="ding-brand">딩! 60초</div>
+            <div className="ding-brand">딩! 60초 <small>그랜드 호텔</small></div>
             <div className="ding-utility">
               {isFullscreen ? (
                 <button
@@ -761,12 +754,12 @@ export function Game() {
           {game.status === "idle" ? (
             <section className="lobby">
               <div className="lettering">
-                <p>빌딩의 아침을 구하라</p>
+                <p>✦　그랜드 호텔　✦</p>
                 <h1>딩! <em>60초</em></h1>
               </div>
-              <div className="porter" role="img" aria-label="빨간 엘리베이터에서 손을 흔드는 고양이 안내원" />
+              <div className="porter" role="img" aria-label="구름 위 호텔의 고양이 안내원" />
               <div className="welcome">
-                <p>9층까지 오르내리며 60초 동안<br />손님을 목적층에 데려다주세요!</p>
+                <p>예약은 세 곳, 좌석은 네 개<br />오늘의 최고 안내원에 도전하세요</p>
                 <button className="ding-play-button" onClick={beginRun}>
                   <span aria-hidden="true">▶</span> 오늘의 60초 시작
                 </button>
@@ -822,16 +815,17 @@ export function Game() {
               {floors.map((floor) => {
                 const waiting = waitingByFloor.get(floor) ?? [];
                 const active = floor === game.currentFloor;
+                const order = game.route.findIndex(stop => stop.floor === floor);
                 const drops = game.onboard.filter(p => p.destinationFloor === floor).length;
                 return (
                   <div className="ding-floor" data-active={active} key={floor}
                     data-drop={drops > 0} data-room={floor} data-busy={waiting.length > 0}
-                    data-target={target === floor}>
+                    data-target={target === floor} data-order={order >= 0} style={{backgroundPosition: "center " + (9 - floor)*12.5 + "%"}}>
                     <button className="floor-hit" disabled={game.status !== "playing"}
-                      aria-label={floor + "층 이동, 대기 " + waiting.length + "명"}
+                      aria-label={floor + "층 예약, 대기 " + waiting.length + "명, 하차 " + drops + "명"}
                       onClick={event => { if (!event.detail || !swiped.current) selectFloor(floor); }} />
                     {reward?.floor === floor && <b className="fare" key={game.delivered + game.missed}>
-                      {reward.type === "miss" ? "콤보 종료" : (reward.message.startsWith("미션") ? "미션 성공! " : "") + "+" + fare + "점"}
+                      {reward.type === "miss" ? "콤보 종료" : (reward.message.startsWith("미션") ? "미션! " : ["직행","동반 하차"].includes(reward.message) ? reward.message+" " : "") + "+" + fare + "점"}
                     </b>}
                     <div className="ding-floor-label">
                       <span className="ding-floor-number">{floor}</span>
@@ -840,18 +834,18 @@ export function Game() {
                     </div>
 
                     <div className="ding-waiting-zone">
-                      <svg className="room" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">{ROOMS[floor]}</svg>
-                      {!waiting.length && <RoomView floor={floor} />}
                       {waiting.slice(0, 3).map((passenger) => (
-                        <span
-                          aria-label={`${floor}층 대기 승객, 목적지 ${passenger.destinationFloor}층${passenger.vip ? ", VIP" : ""}`}
+                        <button
+                          onClick={event => { if (!event.detail || !swiped.current) selectFloor(floor, passenger.id); }}
+                          data-chosen={game.route[order]?.only === passenger.id}
+                          aria-label={`${floor}층 단독 탑승, 목적지 ${passenger.destinationFloor}층${passenger.vip ? ", VIP" : ""}`}
                           className={`ding-passenger ${passengerTone(passenger)}`}
                           key={passenger.id}
                         >
                           <Resident id={passenger.id} vip={passenger.vip} />
                           <strong>{passengerLabel(passenger)}</strong>
                           <i className="patience" style={{width: (100 * passenger.patienceMs / passenger.maxPatienceMs) + "%"}} />
-                        </span>
+                        </button>
                       ))}
                       {waiting.length > 3 ? (
                         <span className="ding-passenger-more">+{waiting.length - 3}</span>
@@ -859,7 +853,7 @@ export function Game() {
                     </div>
 
                     <div className="ding-shaft">
-                      {target === floor ? "도착지" : drops > 0 ? "하차 " + drops : ""}
+                      {order >= 0 ? <b>{order + 1}순위</b> : drops > 0 ? "하차 " + drops : ""}
                     </div>
                   </div>
                 );
@@ -869,14 +863,14 @@ export function Game() {
 
             <div className="ding-seat-dock" aria-label="엘리베이터 탑승 현황">
               <span className="ding-seat-label">
-                목적층
+                탑승 {game.onboard.length}/4
               </span>
               {Array.from({ length: ONBOARD_CAPACITY }, (_, index) => {
                 const passenger = game.onboard[index];
                 return (
                   <button disabled={!passenger} onClick={() => passenger && selectFloor(passenger.destinationFloor)}
                     aria-label={passenger ? `목적지 ${passenger.destinationFloor}층 승객` : "빈 좌석"}
-                    data-selected={target === passenger?.destinationFloor}
+                    data-selected={game.route.some(stop => stop.floor === passenger?.destinationFloor)}
                     className={`ding-seat ${passenger ? "is-filled" : ""} ${passenger?.vip ? "is-vip" : ""}`}
                     key={index}
                   >
@@ -893,45 +887,28 @@ export function Game() {
               })}
             </div>
 
-            <div className="ding-controls" aria-label="엘리베이터 조작">
-              <button
-                aria-label="엘리베이터를 한 층 위로 이동"
-                className="ding-move-button is-up"
-                disabled={
-                  game.status !== "playing" ||
-                  paused ||
-                  game.currentFloor === FLOOR_COUNT
-                }
-                {...directionButton(1)}
-                type="button"
-              >
-                <span aria-hidden="true" className="ding-arrow">▲</span>
-                <span>위로</span>
-              </button>
-
-              <button className="pickup" disabled={!urgent} onClick={() => urgent && selectFloor(urgent.originFloor)}
-                data-urgent={!!urgent && urgent.patienceMs < 4000}>
-                {urgent ? <><span>손님 태우기</span><b>{urgent.originFloor}층</b></> :
-                  <><span>{game.onboard.length === 4 ? "만석" : "현재 층"}</span><b>{game.currentFloor}F</b></>}
-              </button>
-
-
-              <button
-                aria-label="엘리베이터를 한 층 아래로 이동"
-                className="ding-move-button is-down"
-                disabled={game.status !== "playing" || paused || game.currentFloor === 1}
-                {...directionButton(-1)}
-                type="button"
-              >
-                <span aria-hidden="true" className="ding-arrow">▼</span>
-                <span>아래로</span>
+            <div className="ding-controls" data-full={game.route.length === MAX_STOPS} aria-label="정차 예약">
+              <div className="itinerary">
+                <span>{game.route.length === MAX_STOPS ? "예약 가득" : game.doorMs > 0 ? "승하차 중" : target ? "운행 중" : "정차 예약"}</span>
+                <small>{game.route.length ? "탭해 취소" : "층 선택"}</small>
+              </div>
+              {Array.from({length:MAX_STOPS}, (_, i) => {
+                const stop = game.route[i];
+                const prediction = forecast[i];
+                return <button key={i} className="stop" data-late={!!prediction?.warning} disabled={!stop} onClick={() => cancel(i)}
+                  aria-label={stop ? (i+1)+"순위 "+stop.floor+"층 예약 취소" : "빈 예약"}>
+                  {stop ? <><b>{stop.floor}F</b><small>{prediction.warning ?? (Math.ceil(prediction.eta/100)/10).toFixed(1)+"초"} ×</small></> : <span>{i+1}</span>}
+                </button>;
+              })}
+              <button className="pickup" disabled={!urgent || game.route.length === MAX_STOPS}
+                onClick={() => urgent && selectFloor(urgent.originFloor)}>
+                {urgent ? <><span>급한 호출</span><b>{urgent.originFloor}F</b></> :
+                  <span>{game.onboard.length === 4 ? "만석" : game.waiting.length ? "예약 완료" : "호출 없음"}</span>}
               </button>
             </div>
-
             <p className="ding-control-hint">
-              층 선택 1–9 · 일시정지 P · 스와이프 · 방향키 · 버튼 모두 지원
+              층 선택 1–9 · 예약 취소 ⌫ · 일시정지 P
             </p>
-
             <div className="goals">
               <h2>오늘의 미션</h2>
               {MISSIONS.map(m => <div key={m.goal} data-done={game[m.stat] >= m.goal}>
@@ -956,7 +933,7 @@ export function Game() {
             <span aria-hidden="true" className="ding-dialog-symbol">Ⅱ</span>
             <p className="ding-dialog-kicker">잠시 쉬는 중</p>
             <h2>운행 일시정지</h2>
-            <p>5콤보마다 6초간 하차 점수 1.5배!<br />화면을 벗어나면 자동으로 멈춰요.</p>
+            <p>정차 1회 0.76초 · 한 층 이동 0.21초<br />손님 얼굴을 누르면 한 명만 태워요.</p>
             <button
               className="ding-dialog-button is-primary"
               onClick={togglePause}
@@ -1055,7 +1032,8 @@ export function Game() {
                 <strong>{formatEfficiency(efficiency)}</strong>
               </div>
             </div>
-            <p className="tip">{game.missed ? "가운데 버튼을 누르면 가장 급한 손님에게 가요." : efficiency < 0.24 ? "S등급은 이동 효율 0.24 이상이 필요해요." : rank.headline}</p>
+            <p className="route-report">직행 {game.direct}명 · 동반 하차 {game.shared}명 · +{game.routeBonus.toLocaleString()}점</p>
+            <p className="tip">{game.missed ? "대기 막대가 짧은 손님부터 태워 보세요." : efficiency < 0.24 ? "S등급은 이동 효율 0.24 이상이 필요해요." : rank.headline}</p>
             <div className="ding-dialog-actions">
               <button
                 className="ding-dialog-button is-primary"

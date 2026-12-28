@@ -3,6 +3,11 @@ import test from "node:test";
 
 import {
   advanceTime,
+  scheduleStop,
+  routeForecast,
+  cancelStop,
+  TRAVEL_MS,
+  DOOR_MS,
   createGame,
   dailySeed,
   moveElevator,
@@ -144,64 +149,33 @@ test("daily seed uses the UTC date", () => {
   assert.notEqual(dailySeed(sameUtcDateA), dailySeed(nextUtcDate));
 });
 
-test("simple sweep strategies do not automatically receive an S grade", () => {
-  const simulate = (seed, strategy) => {
-    let state = startGame(seed);
-    let direction = 1;
-
-    for (let elapsed = 0; elapsed < 60_000; elapsed += 220) {
-      state = advanceTime(state, 220);
-      if (state.status !== "playing") {
-        break;
+test("planned stops beat both express sweeps and stopping at every floor", () => {
+  const scores = [0, 0, 0];
+  for (let seed = 1; seed <= 24; seed++) {
+    for (let mode = 0; mode < 3; mode++) {
+      let game = startGame(seed);
+      let direction = 1;
+      while (game.status === "playing") {
+        if (!game.route.length) {
+          const floor = game.currentFloor;
+          if (floor === 9) direction = -1;
+          if (floor === 1) direction = 1;
+          const choices = game.onboard.length
+            ? game.onboard.map(p => p.destinationFloor)
+            : game.waiting.map(p => p.originFloor);
+          const target = mode === 0 ? (direction === 1 ? 9 : 1)
+            : mode === 1 ? floor + direction
+            : choices.sort((a,b) => Math.abs(a-floor)-Math.abs(b-floor))[0];
+          if (target) game = scheduleStop(game, target);
+        }
+        game = advanceTime(game, 150);
       }
-
-      if (strategy === "nearest") {
-        let target;
-        if (state.onboard.length > 0) {
-          target = state.onboard
-            .toSorted(
-              (left, right) =>
-                Math.abs(left.destinationFloor - state.currentFloor) -
-                Math.abs(right.destinationFloor - state.currentFloor),
-            )[0].destinationFloor;
-        } else if (state.waiting.length > 0) {
-          target = state.waiting.toSorted(
-            (left, right) => left.patienceMs - right.patienceMs,
-          )[0].originFloor;
-        } else {
-          target = state.currentFloor < 9 ? state.currentFloor + 1 : state.currentFloor - 1;
-        }
-        if (target === state.currentFloor) {
-          target = state.currentFloor < 9 ? state.currentFloor + 1 : state.currentFloor - 1;
-        }
-        direction = target > state.currentFloor ? 1 : -1;
-      } else {
-        if (state.currentFloor === 9) {
-          direction = -1;
-        } else if (state.currentFloor === 1) {
-          direction = 1;
-        }
-      }
-
-      state = moveElevator(state, direction);
+      scores[mode] += game.score;
     }
-
-    return rankForRun(state).grade;
-  };
-
-  for (const strategy of ["nearest", "zigzag"]) {
-    let sGrades = 0;
-    for (let seed = 1; seed <= 100; seed += 1) {
-      if (simulate(seed, strategy) === "S") {
-        sGrades += 1;
-      }
-    }
-    assert.ok(
-      sGrades < 10,
-      `${strategy} should not produce automatic S grades; received ${sGrades}/100`,
-    );
   }
+  assert.ok(scores[2] > scores[1] * 1.1 && scores[1] > scores[0]);
 });
+
 test("rank thresholds map to readable grades", () => {
   assert.deepEqual(rankForRun({
     score: 16_000,
@@ -235,13 +209,41 @@ test("combo reward pays once even after a broken streak", () => {
   assert.equal(ride(4).score - ride(5).score, 150);
 });
 
-test("calls on the parked floor board immediately", () => {
-  const game = startGame(42);
-  const first = advanceTime(game, game.nextSpawnInMs);
-  const origin = first.history.find(e => e.atMs > 0).floor;
-  const parked = advanceTime({...game, currentFloor:origin, onboard:[]}, game.nextSpawnInMs);
-  assert.equal(parked.onboard.length, 1);
-  assert.equal(parked.waiting.length, 0);
+test("passing a floor does not open doors, even on a spawn tick", () => {
+  const initial = startGame(42);
+  const game = {...initial, nextSpawnInMs:TRAVEL_MS, onboard:[{...initial.onboard[0],destinationFloor:2}]};
+  const pass = advanceTime(scheduleStop(game, 3), TRAVEL_MS);
+  assert.equal(pass.currentFloor,2);
+  assert.equal(pass.delivered,0);
+  assert.equal(pass.onboard.length,1);
+  const arrived = advanceTime(scheduleStop(pass,2), TRAVEL_MS);
+  assert.equal(arrived.doorMs, DOOR_MS);
+  assert.equal(advanceTime(arrived, DOOR_MS + TRAVEL_MS - 1).delivered,0);
+  assert.equal(advanceTime(arrived, DOOR_MS + TRAVEL_MS).delivered,1);
+});
+
+test("route cap, cancellation and selective pickup", () => {
+  const initial = startGame(1);
+  const waiting = initial.onboard.map(p=>({...p,originFloor:1}));
+  const game = {...initial,waiting,onboard:[]};
+  let route = scheduleStop(game,1,waiting[1].id);
+  route = scheduleStop(scheduleStop(route,7),9);
+  assert.equal(scheduleStop(route,6),route);
+  assert.deepEqual(cancelStop(route,1).route.map(s=>s.floor),[1,9]);
+  const picked = advanceTime(route,1);
+  assert.deepEqual(picked.onboard.map(p=>p.id),[waiting[1].id]);
+  assert.equal(picked.waiting.length,2);
+});
+
+test("nonstop and shared rewards stack, detours forfeit the direct bonus", () => {
+  const initial = startGame(9);
+  const onboard = initial.onboard.slice(0,2).map(p=>({...p,destinationFloor:3}));
+  const game = {...initial,onboard};
+  const direct = advanceTime(scheduleStop(game,3), 2*TRAVEL_MS);
+  assert.equal(direct.routeBonus,320);
+  const detour = advanceTime(scheduleStop(scheduleStop(game,4),3), 4*TRAVEL_MS+DOOR_MS);
+  assert.equal(detour.routeBonus,160);
+  assert.equal(detour.direct,0);
 });
 
 test("one stop can earn both transport and combo rewards", () => {
@@ -258,7 +260,7 @@ test("five consecutive deliveries start six seconds of fever on following fares"
   const five = moveElevator(ride,1);
   assert.equal(five.feverUntilMs, 6000);
   const normal = moveElevator({...five,feverUntilMs:0},1).score - five.score;
-  assert.equal(moveElevator(five,1).score - five.score, Math.round(normal * 1.5));
+  assert.equal(moveElevator(five,1).score - five.score, Math.round((normal - 80) * 1.5) + 80);
   assert.equal(moveElevator({...five,elapsedMs:6000},1).score - five.score,normal);
   const miss = advanceTime({...five,waiting:[{...game.onboard[2],patienceMs:1}]},1);
   assert.equal(miss.feverUntilMs,0);
@@ -269,4 +271,26 @@ test("S requires efficient routing even during fever", () => {
   const stats = {score:16000,delivered:24,bestCombo:24,missed:0};
   assert.equal(rankForRun({...stats,moves:100}).grade,"S");
   assert.equal(rankForRun({...stats,moves:120}).grade,"A");
+});
+
+test("arrival estimates include earlier stops, warn on misses, and update after cancellation", () => {
+  const initial = startGame(71);
+  const guest = {...initial.onboard[0], originFloor: 4, patienceMs: 1100};
+  const game = {...initial, waiting: [guest], onboard: []};
+  const route = scheduleStop(scheduleStop(game, 3), 4, guest.id);
+  const moving = advanceTime(route, 100);
+  assert.deepEqual(routeForecast(moving), [
+    {eta: 320, warning: null}, {eta: 1290, warning: "지각"},
+  ]);
+  const direct = cancelStop(moving,0);
+  assert.equal(routeForecast(direct)[0].warning,null);
+  assert.equal(advanceTime(direct,630).onboard[0].id,guest.id);
+});
+
+test("can recover an onboard drop after cancelling at a pass-through floor", () => {
+  const game = startGame(10);
+  const onboard = [{...game.onboard[0],destinationFloor:2}];
+  const pass = advanceTime(scheduleStop({...game,onboard},7),TRAVEL_MS);
+  const parked = cancelStop(pass,0);
+  assert.equal(advanceTime(scheduleStop(parked,2),10).delivered,1);
 });

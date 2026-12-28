@@ -1,345 +1,227 @@
-button { color:inherit; background:var(--paper); border:3px solid; border-radius:16px; box-shadow:0 4px var(--ink); touch-action:manipulation; font-weight:800 }
-button:enabled:hover { filter:brightness(1.04); transform:translateY(-2px) }
-button:enabled:active { transform:translateY(3px); box-shadow:none }
-button:focus-visible { outline:4px solid #154dda; outline-offset:2px }
-button:disabled { cursor:default }
-h1,h2,p { margin:0 }
+/* Sky Hotel */
 .ding-shell {
-  isolation:isolate; position:relative; overflow:clip; height:100dvh;
-  background:linear-gradient(#88d8fa,#c4f3fc 70%,#fff6d9);
-  display:grid; place-items:center; letter-spacing:-.035em;
+  --brass:#ebbd73; --gold:#ffe19c; --deep:#071c25; --glass:#123c42;
+  --top:env(safe-area-inset-top,0px); --bottom:env(safe-area-inset-bottom,0px);
+  --room:calc(100dvh - var(--top) - var(--bottom));
+  height:100dvh; padding:var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
+  position:relative; isolation:isolate; overflow:clip; display:grid; grid-template-columns:minmax(0,1fr); place-items:center;
+  background:#071923; color:#fff5da; font-variant-numeric:tabular-nums;
+  -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; letter-spacing:-.025em;
 }
-.town,.town::before,.town::after { position:absolute; inset:0; z-index:-1; content:""; pointer-events:none }
-.town {
-  background:radial-gradient(ellipse 11vw 4vw at 13% 22%,#fffef0 98%,transparent),
-    radial-gradient(circle 5vw at 11% 20%,#fffef0 98%,transparent),
-    radial-gradient(circle 3vw at 17% 21%,#fffef0 98%,transparent),
-    radial-gradient(ellipse 10vw 3vw at 88% 14%,#fffef0 98%,transparent),
-    radial-gradient(circle 4vw at 90% 12%,#fffef0 98%,transparent);
-}
-.town::before {
-  top:55%; background:repeating-linear-gradient(90deg,#92cfde 0 14px,transparent 14px 24px),
-    repeating-linear-gradient(#92cfde 0 14px,#cdeef0 14px 30px);
-  clip-path:polygon(0 8%,8% 8%,8% 32%,15% 32%,15% 60%,23% 60%,23% 39%,33% 39%,33% 53%,63% 53%,63% 32%,75% 32%,75% 49%,85% 49%,85% 27%,93% 27%,93% 0,100% 0,100% 100%,0 100%);
-}
-.town::after {
-  top:84%; background:repeating-conic-gradient(#ffd78d 0 25%,#fff1bb 0 50%) 50% 0/150px 122px;
-  border-top:6px solid #563746; transform:perspective(300px) rotateX(52deg); transform-origin:top; bottom:-30%;
-}
-.ding-grid { width:min(100% - 32px,970px) }
-.ding-topbar,.ding-utility,.ding-hud,.ding-controls,.ding-mission-strip,.ding-seat-dock { display:flex; align-items:center; gap:10px }
-.ding-topbar { justify-content:space-between; margin-bottom:12px }
-.ding-brand { font:32px var(--display); transform:rotate(-4deg) }
-.ding-icon-button { width:44px; height:44px; font-size:21px; border-radius:50% }
+.town { position:absolute; z-index:-2; inset:-40px; background:linear-gradient(#031720aa,#02151ee6),url(/hotel.webp) center/cover; filter:blur(23px) }
+button { color:inherit; border:1px solid #b58a51; box-shadow:inset 0 1px #ffecb733,0 3px 5px #0004; background:linear-gradient(#224953,#0c252c); border-radius:11px; touch-action:manipulation; font-weight:750; -webkit-touch-callout:none }
+button:disabled { cursor:default }
+button:enabled:active { filter:brightness(1.3) }
+button:focus-visible { outline:3px solid #87ffde; outline-offset:-3px }
+h1,h2,p { margin:0 }
+.ding-grid { width:min(95%,980px); min-width:0 }
+.ding-topbar,.ding-utility,.ding-controls,.ding-seat-dock,.ding-mission-strip,.ding-hud { display:flex; align-items:center; gap:8px }
+.ding-topbar { justify-content:space-between; margin-bottom:10px }
+.ding-brand { font:30px var(--display); color:var(--gold); text-shadow:0 2px #47220b }
+.ding-brand small { font:bold 13px system-ui; color:#f4ddaf; letter-spacing:.14em; margin-left:6px }
+.ding-icon-button { width:42px; height:42px; border-radius:50%; font-size:19px; padding:0; color:var(--gold) }
+.is-idle .ding-topbar { position:absolute; top:calc(var(--top) + 12px); right:calc(env(safe-area-inset-right) + 15px); z-index:3 }
 .is-idle .ding-brand { display:none }
-.is-idle .ding-topbar { position:absolute; right:4vw; top:4dvh; z-index:2 }
-.lobby {
-  display:grid; grid-template-columns:46% 54%; align-items:center; text-align:center;
-  grid-template-rows:1fr 1fr; height:min(75dvh,570px);
+.is-idle .ding-grid { width:min(100%,1150px) }
+.lobby { display:grid; grid-template-columns:48% 52%; grid-template-rows:1fr 1fr; text-align:center; height:var(--room); position:relative }
+.porter { grid-area:1/2/3; background:url(/hotel.webp) center 47% / cover; mask-image:linear-gradient(90deg,transparent,#000 17%,#000 88%,transparent); animation:appear .45s ease-out }
+.lettering { align-self:end; padding-bottom:22px; z-index:1 }
+.lettering p { font-size:18px; font-weight:850; color:var(--gold); text-shadow:0 2px 4px #08141b; letter-spacing:.17em }
+h1 { font:clamp(80px,10vw,128px)/1 var(--display); letter-spacing:-.075em; color:#fff4c6; margin-top:18px; transform:rotate(-5deg); text-shadow:0 3px #a56123,0 7px #5c240c,0 9px 12px #0009; -webkit-text-stroke:2px #7e3f10; paint-order:stroke fill }
+h1 em { font-style:normal; color:#ffdb78 }
+.welcome { align-self:start; z-index:1 }
+.welcome>p:first-child { font-weight:700; font-size:19px; line-height:1.55; text-shadow:0 2px 6px #000 }
+.ding-play-button,.ding-dialog-button.is-primary {
+  position:relative; overflow:hidden; background:linear-gradient(#ffed99 0%,#ffc052 57%,#ed922b); color:#47200c;
+  border:2px solid #fff0b2; box-shadow:inset 0 0 0 2px #c28025,inset 0 5px 7px #fffb,0 4px 0 #97521e,0 7px 20px #190a0099;
+  font:25px var(--display); padding:19px 36px 14px; border-radius:18px; margin:24px auto;
 }
-.porter { grid-area:1/2/3; height:100%; background:url(/lift.svg) center/contain no-repeat }
-.lettering { align-self:end; transform:rotate(-5deg); padding-bottom:12px }
-.lettering p { display:inline-block; background:var(--ink); color:var(--paper); padding:7px 19px; border-radius:24px; font-weight:800; font-size:18px }
-h1 { font:clamp(76px,11vw,121px)/1 var(--display); white-space:nowrap; letter-spacing:-.085em; color:var(--sun); -webkit-text-stroke:.085em var(--ink); paint-order:stroke fill; text-shadow:0 .075em var(--ink); margin-top:18px }
-h1 em { font-style:normal; color:var(--paper) }
-.welcome { align-self:start; font-size:20px; line-height:1.55; font-weight:800 }
-.ding-play-button { display:block; margin:23px auto; background:var(--sun); padding:20px 32px 14px; font:27px var(--display); border:4px solid; border-radius:25px; box-shadow:inset 0 -6px #f69c31,0 6px var(--ink) }
-.ding-play-button span { margin-right:8px }
-.records { font-size:14px; background:var(--paper); border-radius:20px; padding:5px 14px; display:inline-block }
-
-/* The nine landings share one continuous shaft. */
+.ding-play-button:after { content:""; position:absolute; inset:0; background:linear-gradient(115deg,transparent 35%,#fff7 48%,transparent 60%); transform:translateX(-120%); animation:sheen 6s 1s infinite }
+.records { font-size:14px; font-weight:650; color:#ffe6b5; text-shadow:0 2px 4px #000 }
 .ding-screen {
-  display:grid; grid-template-columns:minmax(0,1fr) 335px;
-  grid-template-rows:auto auto 1fr auto auto auto;
-  grid-template-areas:"tower score" "tower mission" "tower goals" "tower seats" "tower keys" "tower hint";
-  gap:14px 28px; height:min(79dvh,710px);
+  display:grid; height:min(calc(var(--room) - 94px),780px); grid-template-columns:minmax(0,1fr) 350px;
+  grid-template-rows:auto auto 1fr auto auto auto; grid-template-areas:"hotel hud" "hotel mission" "hotel goals" "hotel seats" "hotel route" "hotel hint"; gap:14px 25px;
 }
+.ding-hud,.ding-mission-strip,.goals,.ding-seat-dock,.ding-controls { border:1px solid #bb9056; background:linear-gradient(110deg,#193e45,#0b242f); border-radius:13px; box-shadow:inset 0 1px #ffdb9422,0 3px 6px #0004 }
+.ding-hud { grid-area:hud; position:relative; overflow:hidden; padding:13px 0 17px; text-align:center; color:#e0d8c4; font-size:13px; font-weight:650 }
+.ding-hud>div { flex:1 }
+.ding-hud>div+div { border-left:1px solid #c7995b66 }
+.ding-hud strong { display:block; margin-top:4px; font:30px/1 var(--display); color:#fffbee; animation:punch .22s }
+.ding-score-box strong { color:var(--gold) }
+.ding-combo-box[data-active=true] strong { color:#7ff3cb }
+.ding-timer small { display:none }
+.ding-time-bar { position:absolute; inset:auto 0 0; width:100%; height:5px; background:#08181f; appearance:none; border:0 }
+.ding-time-bar::-webkit-progress-bar { background:#08181f }
+.ding-time-bar::-webkit-progress-value { background:linear-gradient(90deg,#158274,#94ffdb) }
+[data-urgent=true] .ding-time-bar::-webkit-progress-value { background:#ff6549 }
+[data-urgent=true] strong { color:#ff9178 }
+.ding-mission-strip { grid-area:mission; padding:9px; font-size:12px; background:#091d27; border-color:#446068; color:#e5e1cd; white-space:nowrap }
+.ding-mission-strip strong { margin-right:auto; color:var(--gold) }
+[data-fever=true] .ding-mission-strip { background:linear-gradient(110deg,#9b221b,#612126); border-color:#ffc469 }
+.goals { grid-area:goals; align-self:center; padding:20px; line-height:2.25; font-weight:650 }
+.goals h2 { font:21px var(--display); margin-bottom:8px; color:var(--gold) }
+.goals b { float:right; color:var(--brass) }
+.goals [data-done=true] { color:#84ebc0 }
+.ding-control-hint { grid-area:hint; text-align:center; color:#d6ceba; font-size:13px }
 .ding-building {
-  grid-area:tower; position:relative; display:grid; grid-template-rows:repeat(9,minmax(0,1fr));
-  border:4px solid; border-radius:18px; overflow:hidden; background:var(--paper);
-  box-shadow:0 6px var(--ink); touch-action:none; user-select:none; --rail:23%;
+  --shaft:20%; grid-area:hotel; position:relative; display:grid; grid-template-rows:repeat(9,minmax(0,1fr));
+  touch-action:none; container-type:size; background:var(--deep); border:2px solid #ffd68a; border-radius:14px; overflow:hidden;
+  box-shadow:0 0 0 2px #623e23,0 12px 32px #0008;
 }
-.ding-floor { position:relative; display:grid; grid-template-columns:24% 1fr var(--rail); align-items:center; background:#fff6db }
-.ding-floor:nth-child(odd) { background:#ffe5bd }
-.ding-floor:not(:last-child) { border-bottom:2px solid }
-.ding-floor[data-active=true] { background:#ffdc55 }
-.ding-floor[data-target=true] { background:#8fe0cd }
-.floor-hit { position:absolute; inset:0; width:100%; height:100%; border:0; background:transparent; border-radius:0; box-shadow:none; z-index:5 }
-.floor-hit:enabled:hover,.floor-hit:enabled:active { background:#f8674a22; transform:none }
-.floor-hit:focus-visible { outline-offset:-4px }
-.ding-floor-label { display:flex; align-items:center; justify-content:center; gap:6px; font-weight:800; font-size:15px }
-.ding-floor-number { font:32px/1 var(--display); padding-top:4px }
-.ding-shaft { height:100%; background:repeating-linear-gradient(90deg,#704858 0 22%,#996471 22% 26%,#704858 26% 50%); border-left:3px solid; display:grid; place-items:center; font-weight:900 }
-[data-drop=true] .ding-shaft { background:#72e0bd }
-.lift { position:absolute; right:0; top:0; width:var(--rail); height:calc(100% / 9); transition:transform .15s ease-in-out; z-index:3; padding:1px 3px; pointer-events:none }
-.lift div { display:flex; align-items:center; justify-content:center; gap:6px; height:100%; border:3px solid; background:#ff6550; border-radius:9px; font:bold 20px system-ui; box-shadow:inset 0 3px #ffad76 }
-.ding-waiting-zone { display:flex; justify-content:flex-end; align-items:center; padding-right:6px; gap:4px }
-.ding-passenger { position:relative; display:flex; align-items:center; gap:3px; padding:3px 6px 6px; background:#83c7fa; border:2px solid; border-radius:10px; overflow:hidden; font-size:18px }
-.is-warm { background:#ffb549 }
-.is-critical { background:#ff7064 }
-.is-vip { background:#d8b0fd }
-.patience { position:absolute; bottom:0; left:0; height:4px; background:var(--ink) }
-.fare { position:absolute; right:25%; z-index:4; background:var(--ink); color:var(--sun); padding:4px 9px; border-radius:12px; font-size:14px }
-.ding-hud,.goals,.ding-seat-dock,.ding-mission-strip { background:var(--paper); border:3px solid; border-radius:17px; padding:14px; font-weight:800 }
-.ding-hud { grid-area:score; justify-content:space-around; font-size:13px; text-align:center }
-.ding-hud strong { display:block; font:30px/1 var(--display); margin-top:5px }
-.ding-timer small,.ding-time-bar { display:none }
-.ding-timer[data-urgent=true], .ding-combo-box[data-active=true] { color:#c22a20 }
-.ding-mission-strip { grid-area:mission; font-size:12px; padding:10px; background:var(--sun); gap:7px }
-.ding-mission-strip strong { margin-right:auto }
-.goals { grid-area:goals; align-self:center; line-height:2; padding:18px 24px }
-.goals h2 { font:22px var(--display); margin-bottom:6px }
-.goals b { float:right }
-.goals [data-done=true] { color:#137051 }
-.ding-seat-dock { grid-area:seats; gap:5px; padding:10px; font-size:14px }
-.ding-seat { flex:1; display:flex; justify-content:center; align-items:center; padding:0; height:47px; border-radius:10px; border-width:2px; background:#8ee4d4; font-size:17px }
-.ding-seat:disabled { background:#eee2ca; box-shadow:none; border-style:dashed }
-.ding-controls { grid-area:keys; text-align:center }
-.ding-move-button { flex:1; height:80px; background:var(--sun); font:22px var(--display) }
-.is-down { background:#ff8069 }
-.ding-arrow { margin-right:6px }
-.ding-move-button:disabled { background:#eee0ca; color:#756467; box-shadow:none }
-.ding-control-hint { grid-area:hint; background:var(--paper); text-align:center; padding:5px; border-radius:10px; font-size:12px; font-weight:700 }
-.ding-overlay { position:absolute; inset:0; display:grid; place-items:center; background:#30243788; z-index:10 }
-.ding-dialog { width:min(92%,410px); max-height:94dvh; overflow:auto; text-align:center; padding:26px 20px; background:var(--paper); border:4px solid; border-radius:28px; box-shadow:0 7px var(--ink); font-weight:700; line-height:1.6; word-break:keep-all }
-.ding-dialog h2 { font:27px var(--display); margin:12px 0 }
-.ding-dialog-kicker { font-size:14px }
-.ding-dialog-button { display:block; width:100%; padding:10px; margin:12px 0 4px }
-.ding-dialog-button.is-primary { background:var(--sun); font-size:19px }
-.ding-grade,.ding-dialog-symbol,.ding-tutorial-icon { display:block; font:50px var(--display); margin:12px auto 0; background:var(--sun); border:3px solid; border-radius:50%; width:80px; height:80px; padding-top:10px }
-.ding-result-grid { display:grid; grid-template-columns:1fr 1fr; margin:14px 0; background:#ffebba; padding:10px; border-radius:14px }
-.ding-result-grid span { display:block; font-size:12px }
-.ding-toast { position:absolute; bottom:10%; padding:10px; color:white; background:var(--ink); z-index:11 }
-
-@media(max-width:800px), (max-height:640px) {
-  .ding-grid { width:min(96%,530px) }
-  .ding-topbar { margin-bottom:7px }
+[data-fever=true] .ding-building { box-shadow:0 0 15px #ffbd48 }
+.ding-floor {
+  position:relative; display:grid; grid-template-columns:22% minmax(0,1fr) var(--shaft); align-items:center;
+  background-image:url(/rooms.webp); background-size:100% 900%;
+}
+.ding-floor:before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#06121bf5,#08121cc9 17%,#09101a22 43%,#0f171900 60%,#08131b88); border-bottom:1px solid #da9b52 }
+.ding-floor[data-busy=true]:before { background:linear-gradient(90deg,#031925f7,#04121899 55%,#03182388) }
+.floor-hit { position:absolute; inset:0; width:100%; height:100%; background:none; z-index:2; border:0; border-radius:0; box-shadow:none }
+.ding-floor[data-active=true] .floor-hit { box-shadow:inset 0 0 0 2px #ffe588,inset 0 0 22px #f8a62c80 }
+.ding-floor[data-order=true] .floor-hit { box-shadow:inset 0 0 0 2px #6dffdc }
+.ding-floor-label { z-index:1; display:flex; align-items:center; gap:6px; padding-left:10%; text-shadow:0 2px 3px #000 }
+.ding-floor-number { font:min(6cqh,32px) var(--display); color:#ffe09a; padding-top:4px }
+.ding-floor-name { font-size:14px; font-weight:800; white-space:nowrap }
+.ding-shaft { position:relative; height:100%; display:grid; place-items:center; background:repeating-linear-gradient(90deg,#08171c 0 22%,#423a2a 22% 25%,#0f2428 25% 50%); border-left:2px solid #cf9857; font-size:14px; font-weight:850; border-bottom:1px solid #553922 }
+[data-drop=true] .ding-shaft { background:linear-gradient(#238275,#0f4a4b); color:#dbffdf }
+[data-order=true] .ding-shaft { background:#90f4d7; color:#093437 }
+.lift { position:absolute; width:var(--shaft); height:calc(100% / 9); padding:1px 2px; right:0; top:0; z-index:4; pointer-events:none; transition:transform .18s cubic-bezier(.25,.7,.4,1) }
+.lift div { height:100%; display:flex; justify-content:space-evenly; align-items:center; background:linear-gradient(#dc5231,#721417); border:2px solid #ffdb82; box-shadow:0 0 12px #ffca6aaa,inset 0 0 0 2px #8c3816; border-radius:10px; font:clamp(14px,4cqh,25px) var(--display) }
+.lift b { padding-top:4px; font-weight:400; text-shadow:0 1px #422 }
+.resident { display:block; aspect-ratio:1; border-radius:50%; background:url(/guests.webp) 0 0/300% 200%; box-shadow:0 0 0 1px #ffc76d,0 2px 5px #0009; flex:none }
+.lift .resident { width:42%; max-width:8cqh }
+.ding-waiting-zone { position:relative; min-height:0; height:100%; display:flex; align-items:center; justify-content:flex-end; gap:3px; padding-right:6px }
+.ding-passenger { position:relative; z-index:3; padding:0; border:none; background:none; box-shadow:none; width:min(29%,86px); height:100%; touch-action:none; animation:arrive .25s ease-out }
+.ding-passenger .resident { width:min(78%,8.4cqh); margin-bottom:3px }
+.ding-passenger strong { position:absolute; right:0; top:6%; font:bold clamp(11px,3cqh,17px) system-ui; color:#271e14; background:#fff7dc; border-radius:9px 9px 9px 0; padding:1px 4px; box-shadow:0 2px 4px #0009 }
+.ding-passenger.is-vip strong { background:#ffe173 }
+.ding-passenger.is-critical strong { background:#b52323; color:white }
+.ding-passenger[data-chosen=true] .resident { outline:3px solid #79ffcf }
+.ding-passenger:before,.patience { content:""; position:absolute; bottom:3%; left:0; height:4px; background:#64ffc2; border-radius:3px; box-shadow:0 1px 2px #000 }
+.ding-passenger:before { width:100%; background:#172026 }
+.is-critical .patience { background:#ff6041 }
+.is-warm .patience { background:#ffca52 }
+.ding-passenger-more { font-size:11px }
+.fare { position:absolute; z-index:5; pointer-events:none; right:22%; padding:3px 10px; background:#081923ed; border:1px solid #efc369; color:#ffdf7e; font-size:clamp(12px,3.3cqh,18px); border-radius:9px; animation:fare 1.05s both }
+.ding-seat-dock { grid-area:seats; padding:9px; gap:6px }
+.ding-seat-label,.itinerary { width:15%; font-size:12px; font-weight:750; color:#ffde99; text-align:center; word-break:keep-all }
+.ding-seat { flex:1; min-width:0; padding:0; display:flex; align-items:center; justify-content:space-evenly; height:50px; background:linear-gradient(#245d58,#123738); border-color:#55ae95 }
+.ding-seat .resident { width:45%; max-width:34px }
+.ding-seat strong { font:17px var(--display); padding-top:3px }
+.ding-seat.is-vip strong { color:var(--gold); font-size:14px }
+.ding-seat[data-selected=true] { box-shadow:inset 0 0 0 2px #9af5d3 }
+.ding-seat:disabled,.stop:disabled { background:#051a23aa; border:1px dashed #567071; box-shadow:none; color:#93adae }
+.ding-controls { grid-area:route; padding:9px; gap:6px }
+.itinerary small,.stop small { display:block; font-size:10px; color:#dac8ab; margin-top:3px }
+.itinerary { font-size:11px }
+.stop,.pickup { flex:1; padding:0; height:58px; font-size:12px; white-space:nowrap }
+.stop b,.pickup b { display:block; font:20px/1 var(--display); margin-top:4px }
+.stop:enabled { background:#195650; border-color:#8be2c0 }
+.pickup { flex:1.3; background:linear-gradient(#ffde88,#dfa248); color:#412312; border-color:#ffdf96 }
+.pickup:disabled { color:#c4b998; background:#23363c; border-color:#736345 }
+.ding-overlay { position:absolute; inset:0; z-index:10; display:grid; place-items:center; background:#020e17bb; backdrop-filter:blur(6px); padding:var(--top) 0 var(--bottom); grid-template-columns:minmax(0,1fr) }
+.ding-dialog { text-align:center; padding:24px; width:min(92%,410px); max-height:calc(var(--room) - 18px); overflow:auto; border-radius:22px; background:radial-gradient(ellipse at top,#205262,#081e28 76%); box-shadow:inset 0 0 0 4px #071c23,inset 0 0 0 5px #91633c,0 18px 60px #0009; border:2px solid var(--brass); font-weight:550; line-height:1.6; word-break:keep-all; animation:appear .24s ease-out }
+.ding-dialog h2 { font:26px var(--display); color:var(--gold); margin:16px 0 8px }
+.ding-dialog p { font-size:15px }
+.ding-dialog-kicker { color:#ffe6ad; font-weight:800; margin-bottom:12px }
+.ding-dialog-button,.ding-dialog-button.is-primary { display:block; width:100%; font-size:16px; padding:11px; margin:12px 0 2px }
+.ding-dialog-button.is-primary { font-size:19px; padding-top:15px }
+.ding-step-meter { display:flex; justify-content:center; gap:5px; margin-bottom:12px }
+.ding-step-meter span { background:#527577; border-radius:6px; width:30px; height:4px }
+.ding-step-meter [data-active=true] { background:#ffcd67 }
+.ding-tutorial-icon .resident { width:100px; margin:auto }
+.ding-result-burst { color:#527577; font-size:26px }
+.ding-result-burst [data-earned=true] { color:#ffce65 }
+.ding-grade { font:58px/1 var(--display); color:#ffcf68; text-shadow:0 3px #a34c11 }
+.ding-result-grid,.ding-dialog-result .ding-dialog-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+.ding-result-grid { background:#01172077; border-radius:14px; padding:10px; margin:10px 0 }
+.ding-result-grid span { display:block; color:#b4d4d8; font-size:12px }
+.ding-result-grid strong { font:20px var(--display) }
+.ding-dialog .route-report { color:var(--gold); font-size:14px }
+.ding-dialog .tip { margin:5px 0 14px; font-size:13px }
+.ding-dialog-result button { margin:0; font-size:14px }
+.ding-dialog-result .is-primary,.ding-dialog-result button:nth-child(5) { grid-column:1/-1 }
+.ding-dialog-result button:nth-child(2) { grid-row:3; grid-column:1/-1 }
+.ding-toast { position:absolute; bottom:10%; z-index:11; background:var(--deep); border:1px solid var(--brass); padding:12px; border-radius:12px }
+@media(max-width:830px),(max-height:660px) {
+  .ding-grid { width:min(96%,550px) }
+  .ding-topbar { margin-bottom:6px }
   .ding-brand { font-size:24px }
-  .ding-icon-button { width:38px; height:38px; border-width:2px; box-shadow:0 2px var(--ink) }
-  .ding-screen { height:calc(100dvh - 66px); grid-template-columns:1fr; grid-template-areas:"score" "mission" "tower" "seats" "keys"; grid-template-rows:52px 30px minmax(0,1fr) 48px 63px; gap:7px }
+  .ding-screen { grid-template-columns:minmax(0,1fr); grid-template-areas:"hud" "mission" "hotel" "seats" "route"; gap:6px; grid-template-rows:clamp(48px,7dvh,66px) 29px minmax(0,1fr) clamp(54px,7.5dvh,74px) clamp(60px,8dvh,78px); height:calc(var(--room) - 66px) }
   .goals,.ding-control-hint { display:none }
-  .ding-hud,.ding-mission-strip,.ding-seat-dock { padding:4px 8px; border-width:2px; border-radius:12px }
-  .ding-hud { font-size:11px }
-  .ding-hud strong { font-size:21px; margin-top:2px }
-  .ding-floor-label { font-size:11px; gap:4px }
-  .ding-floor-number { font-size:21px }
-  .ding-building { border-width:3px; box-shadow:0 2px var(--ink) }
-  .ding-shaft,.lift div { font-size:14px }
-  .ding-passenger { font-size:13px; padding:2px 3px 5px }
-  .ding-seat { height:34px; font-size:15px; box-shadow:0 2px var(--ink) }
-  .ding-move-button { height:100%; font-size:19px }
+  .ding-hud { padding:3px 0 8px; font-size:11px }
+  .ding-hud strong { font-size:clamp(20px,3dvh,27px); margin-top:2px }
+  .ding-mission-strip { padding:4px 9px; font-size:clamp(10px,3vw,13px) }
+  .ding-floor-label { gap:4px }
+  .ding-floor-name { font-size:11px }
+  .ding-shaft { font-size:13px }
+  .ding-seat-dock,.ding-controls { padding:4px; gap:4px }
+  .ding-seat,.stop,.pickup { height:100% }
+  .ding-seat strong { font-size:16px }
+  .itinerary { font-size:11px }
 }
-@media(max-width:800px) {
-  .lobby { height:94dvh; display:flex; flex-direction:column; justify-content:center }
-  .is-idle .ding-topbar { top:10px; right:10px }
-  .porter { width:100%; max-height:44dvh; min-height:0; flex:1; margin:1vh 0 }
-  .welcome,.lettering { align-self:center }
-  .lettering { padding:0 }
-  .lettering p { font-size:14px; padding:4px 12px }
-  h1 { font-size:min(21vw,11dvh); margin-top:10px }
-  .welcome { font-size:16px }
-  .ding-play-button { font-size:22px; margin:14px auto; padding:15px 24px 11px }
+@media(max-width:830px) and (orientation:portrait) {
+  .lobby { display:flex; flex-direction:column; justify-content:space-between; padding:clamp(44px,7dvh,86px) 0 3.8dvh }
+  .porter { position:absolute; inset:0; z-index:0; mask-image:none; background-size:cover; background-position:center center }
+  .porter:after { content:""; position:absolute; inset:0; background:linear-gradient(#02152242,transparent 25% 58%,#01121ed9 80%,#041720 100%) }
+  .lettering { align-self:center; padding:0 }
+  .lettering p { font-size:14px; letter-spacing:.13em }
+  h1 { font-size:min(21vw,10dvh); margin-top:10px }
+  .welcome { width:100%; align-self:center }
+  .welcome>p:first-child { font-size:16px; line-height:1.4 }
+  .ding-play-button { width:78%; max-width:350px; font-size:22px; margin:16px auto 19px; padding:17px 10px 12px }
   .records { font-size:12px }
 }
-@media(max-height:700px) and (min-width:801px) {
-  .is-idle .ding-grid { width:min(95%,930px) }
-  .lobby { height:85dvh }
-  .goals { font-size:13px; padding:8px 18px }
-}
-@media(max-width:355px), (max-height:600px) {
-  .ding-mission-strip { font-size:10px }
-  .ding-screen { grid-template-rows:44px 27px minmax(0,1fr) 42px 50px; gap:5px }
-}
-.room { height:clamp(20px,4.5dvh,38px); flex:none; margin-right:auto }
-.ding-waiting-zone { padding-left:6px; min-width:0 }
-.ding-floor:has(.ding-passenger:nth-child(4)) .room { display:none }
-.ding-passenger { white-space:nowrap; min-width:0; flex:none }
-@media(max-width:950px) {
-  .ding-passenger { font-size:13px; padding:2px 3px 5px }
-  .room { height:23px }
-}
-@media(max-width:800px) {
-  .welcome>p:first-child { text-shadow:0 0 5px white,0 0 5px white }
-}
-@media(max-height:510px) and (orientation:landscape) {
-  .ding-grid,.is-idle .ding-grid { width:95% }
-  .lobby { display:grid; height:86dvh }
-  .porter { max-height:100% }
-  h1 { font-size:16dvh; margin-top:6px }
-  .welcome { font-size:14px }
-  .ding-play-button { font-size:18px; margin:10px auto; padding:10px 15px }
-  .ding-topbar { position:absolute; right:3%; top:4%; width:30% }
-  .ding-brand { font-size:20px }
-  .is-idle .ding-topbar { width:auto }
-  .ding-screen { height:94dvh; grid-template-columns:1fr 32%; grid-template-areas:"tower ." "tower score" "tower mission" "tower seats" "tower keys"; grid-template-rows:1fr 16% 13% 16% 22%; gap:7px }
-  .ding-mission-strip { font-size:10px; gap:4px }
-  .ding-mission-strip span { display:none }
-  .ding-controls { gap:4px }
-  .ding-move-button { font-size:15px; padding:0 }
-  .ding-arrow,.ding-seat-label { display:none }
-  .ding-seat { font-size:12px }
-}
-
-/* Handheld cabinet */
-.ding-shell {
-  --top:env(safe-area-inset-top,0px);
-  --bottom:env(safe-area-inset-bottom,0px);
-  --usable:calc(100dvh - var(--top) - var(--bottom));
-  padding:var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
-  user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
-}
-.ding-shell:fullscreen { width:100%; height:100dvh }
-.ding-shell button { -webkit-touch-callout:none }
-.is-idle .ding-topbar { top:calc(var(--top) + 12px); right:calc(env(safe-area-inset-right) + 12px) }
-.is-idle .town { animation:sky-in .55s ease-out }
-.lettering { animation:lift-title .48s cubic-bezier(.2,1.55,.6,1) }
-.porter { animation:arrive .55s ease-out }
-.ding-play-button { transition:transform .13s ease }
-.ding-dialog { animation:pop-in .26s cubic-bezier(.2,1.22,.5,1); max-height:calc(var(--usable) - 20px) }
-.ding-overlay { padding:var(--top) 0 var(--bottom); background:#2b193ca8 }
-.ding-step-meter { display:flex; gap:6px; margin:0 auto 10px; justify-content:center }
-.ding-step-meter span { width:28px; height:6px; border-radius:10px; background:#e9dcc9 }
-.ding-step-meter [data-active=true] { background:#ff805b }
-.ding-tutorial-icon { padding:4px; background:#b7edf4; height:100px; width:100px }
-.ding-tutorial-icon svg { width:100%; height:100% }
-.ding-result-burst { font-size:29px; color:#d3c7b6; line-height:1; margin-bottom:8px }
-.ding-result-burst span { display:inline-block; -webkit-text-stroke:1.5px var(--ink) }
-.ding-result-burst [data-earned=true] { color:#ffbc16; animation:pop-in .42s ease-out }
-.ding-result-burst span:nth-child(2) { font-size:37px }
-.ding-dialog-result .ding-dialog-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px }
-.ding-dialog-result .ding-dialog-button { margin:0; font-size:14px }
-.ding-dialog-result .is-primary { grid-column:1/-1; font-size:19px }
-.ding-dialog-result .ding-dialog-button:nth-child(2) { grid-row:3; grid-column:1/-1 }
-.ding-dialog-result .ding-dialog-button:nth-child(5) { grid-column:1/-1 }
-.ding-result-grid { gap:6px }
-.ding-result-grid strong { font:22px var(--display) }
-.ding-hud { position:relative; overflow:hidden; background:#fffbee; padding-bottom:18px }
-.ding-hud strong { animation:punch .25s ease-out; letter-spacing:0 }
-.ding-hud>div { flex:1 }
-.ding-hud>div+div { border-left:2px dashed #d9c8ad }
-.ding-time-bar { display:block; appearance:none; position:absolute; inset:auto 0 0; width:100%; height:7px; background:#ecdcc8; border:0; accent-color:#2dad96 }
-.ding-time-bar::-webkit-progress-bar { background:#ecdcc8 }
-.ding-time-bar::-webkit-progress-value { background:#47c9aa; transition:width .1s linear }
-[data-urgent=true] .ding-time-bar::-webkit-progress-value { background:#ff5e43 }
-.ding-mission-strip { background:#ffdf79; box-shadow:inset 0 -3px #edaf55 }
-[data-fever=true] .ding-mission-strip { background:#a62b45; color:white; border-color:var(--ink); box-shadow:inset 0 -3px #851939 }
-[data-fever=true] .ding-building { box-shadow:0 3px var(--ink),0 0 0 4px #ffdd46,0 0 20px #ffba36 }
-[data-fever=true] .ding-combo-box strong { color:#bb2a42 }
-.ding-building { --rail:22%; container-type:size }
-.ding-floor { --wall:#ffe2b8; background:linear-gradient(#533f6012 0 7%,transparent 7% 82%,#b46a3d44 82% 87%,#b46a3d24 87%),var(--wall) }
-[data-room="9"] { --wall:#d6f1ff }
-[data-room="8"] { --wall:#f8ddea }
-[data-room="7"] { --wall:#d6ebe5 }
-[data-room="6"] { --wall:#dff4ba }
-[data-room="5"] { --wall:#ffddb6 }
-[data-room="4"] { --wall:#cee8ff }
-[data-room="3"] { --wall:#e2dafa }
-[data-room="2"] { --wall:#ffdfd3 }
-.ding-floor[data-active=true] { background:#ffdd64; box-shadow:inset 5px 0 #f58b44 }
-.ding-floor[data-target=true] { background:#75e0c5 }
-.ding-floor-label { justify-content:flex-start; padding-left:7%; gap:6px }
-.ding-floor-number { background:#fff9e4; box-shadow:0 2px #533f6055; border:2px solid; border-radius:8px; min-width:1.25em; text-align:center; font-size:min(5cqh,28px); line-height:1; padding:3px 0 0 }
-.ding-floor-name { white-space:nowrap }
-.ding-waiting-zone { height:100%; min-height:0; position:relative; padding:0 4px; gap:2px }
-.room { height:6.4cqh; max-width:18%; z-index:1 }
-.scenery { position:absolute; right:6%; height:9.5cqh; width:70%; bottom:4%; opacity:.73; pointer-events:none }
-.ding-floor[data-busy=true] .room { display:none }
-.ding-shaft { font-size:clamp(12px,3.5cqh,17px); color:#203133; letter-spacing:-.04em; border-color:var(--ink) }
-[data-drop=true] .ding-shaft { background:#84edcc; box-shadow:inset 0 -4px #4abda2 }
-[data-target=true] .ding-shaft { background:#352946; color:white }
-.lift { padding:0 2px 2px 4px; transition:transform .15s cubic-bezier(.25,.8,.46,1) }
-.lift div { gap:1px; box-shadow:inset 0 3px #ffa365,inset 0 -3px #ce4141; font:clamp(13px,4cqh,21px) var(--display); border-width:2px }
-.lift b { font-weight:400; padding-top:3px }
-.lift svg { height:94%; max-width:48%; overflow:visible }
-.ding-passenger { background:none; border:0; border-radius:0; padding:0 0 4px; position:relative; height:100%; width:min(30%,78px); animation:arrive .24s ease-out; overflow:visible; gap:0 }
-.ding-passenger .resident { width:65%; height:100%; align-self:end }
-.ding-passenger strong { position:absolute; top:5%; right:0; border-radius:9px 9px 9px 0; padding:1px 3px; border:1.5px solid; font-size:clamp(11px,3.2cqh,16px); background:white }
-.ding-passenger.is-vip strong { background:#f1bcff }
-.ding-passenger.is-critical strong { background:#ae243e; color:white }
-.ding-passenger::before,.patience { position:absolute; bottom:2%; left:0; height:4px; border-radius:5px; background:#218e72 }
-.ding-passenger::before { content:""; width:100%; background:#65424d40 }
-.is-warm .patience { background:#df780a }
-.is-critical .patience { background:#c42835 }
-.ding-passenger-more { font-size:11px; font-weight:900 }
-.fare { pointer-events:none; animation:fare-rise 1.05s both; top:12%; font-size:clamp(12px,3.4cqh,17px); box-shadow:0 2px #0002 }
-.ding-seat-dock { background:#473653; color:var(--paper); border-color:var(--ink); font-size:13px; justify-content:space-between }
-.ding-seat { min-width:0; color:var(--ink); border-color:var(--ink); box-shadow:0 3px #1d1821; padding:0 2px }
-.ding-seat .resident { width:45%; max-height:90%; animation:pop-in .26s ease-out }
-.ding-seat.is-filled { background:#98f0d4 }
-.ding-seat.is-vip { background:#efc5ff }
-.ding-seat[data-selected=true] { background:#ffda57 }
-.ding-seat:disabled { color:#c2aace; background:#362847; border:1px dashed #917d99 }
-.ding-seat strong { font:16px var(--display); padding-top:3px }
-.ding-seat.is-vip strong { font-size:13px }
-.ding-controls { gap:7px }
-.pickup { display:grid; justify-items:center; align-content:center; width:29%; height:80px; background:#8de7ff; box-shadow:inset 0 -5px #46b6d5,0 4px var(--ink) }
-.pickup span { font-size:12px; white-space:nowrap }
-.pickup b { font:24px/1 var(--display); margin-top:5px }
-.pickup:disabled { background:#514060; color:#fff9e6; border-color:var(--ink); box-shadow:0 4px var(--ink) }
-.pickup[data-urgent=true] { background:#ff745c; box-shadow:inset 0 -5px #c5403b,0 4px var(--ink) }
-.ding-move-button { touch-action:none; box-shadow:inset 0 -6px #ffa32c,0 4px var(--ink); white-space:nowrap }
-.ding-move-button.is-down:enabled { box-shadow:inset 0 -6px #da5244,0 4px var(--ink) }
-.ding-move-button:active:enabled { transform:translateY(3px); box-shadow:inset 0 3px #40293840 }
-@keyframes lift-title { from {opacity:0;transform:translateY(-20%) rotate(-12deg) scale(.86)} }
-@keyframes sky-in { from {opacity:.2} }
-@keyframes arrive { from {transform:translateX(-14px);opacity:0} }
-@keyframes pop-in { from {transform:scale(.8);opacity:0} }
-@keyframes punch { 30% {transform:scale(1.16)} }
-@keyframes fare-rise { from {opacity:0;transform:translateY(6px) scale(.8)} 18%,72% {opacity:1;transform:translateY(0)} to {opacity:0;transform:translateY(-9px)} }
-@media(max-width:800px),(max-height:640px) {
-  .lobby { height:calc(var(--usable) - 30px) }
-  .ding-screen { height:calc(var(--usable) - 71px); grid-template-rows:clamp(50px,7dvh,68px) 30px minmax(0,1fr) clamp(54px,7dvh,72px) clamp(58px,8.5dvh,85px) }
-  .ding-topbar { margin-bottom:6px }
-  .ding-icon-button { width:42px; height:42px }
-  .ding-hud { padding:3px 0 9px }
-  .ding-hud strong { font-size:clamp(20px,3dvh,27px) }
-  .ding-mission-strip { font-size:clamp(10px,3.1vw,13px) }
-  .ding-seat-dock { padding:3px 6px 5px }
-  .ding-seat { height:100%; border-width:1px }
-  .pickup { height:100% }
-  .ding-floor-label { gap:4px }
-  .ding-floor-number { font-size:min(5cqh,5.2vw); border-width:1.5px }
-  .ding-move-button { font-size:clamp(16px,5vw,21px) }
-}
-@media(max-width:360px),(max-height:600px) {
-  .ding-screen { grid-template-rows:44px 25px minmax(0,1fr) 47px 50px; gap:5px }
+@media(max-width:355px),(max-height:620px) {
+  .ding-floor-label { gap:2px }
   .ding-floor-name { font-size:10px }
+  .ding-dialog { padding:15px }
+  .ding-dialog p { font-size:13px }
+  .ding-dialog-result button { padding:8px }
+  .ding-dialog h2 { margin:8px 0 }
+  .ding-grade { font-size:42px }
+  .ding-mission-strip { gap:4px }
+  .ding-screen { grid-template-rows:44px 25px minmax(0,1fr) 49px 54px; gap:5px }
   .ding-seat strong { font-size:14px }
-  .pickup span { font-size:10px }
-  .pickup b { font-size:19px }
-  .ding-dialog { padding:14px }
-  .ding-dialog-result .ding-grade { font-size:35px; height:57px; width:57px }
-  .ding-dialog-result .ding-dialog-button { padding:7px }
+  .itinerary small { font-size:9px }
 }
 @media(max-height:510px) and (orientation:landscape) {
-  .ding-screen { height:calc(var(--usable) - 20px); grid-template-rows:1fr 16% 13% 16% 22% }
-  .ding-topbar { right:calc(3% + env(safe-area-inset-right)); top:calc(3% + var(--top)) }
-  .ding-move-button { font-size:15px }
-  .pickup { width:32%; padding:0 }
-  .pickup span { font-size:10px }
-  .ding-seat .resident { display:none }
-  .pickup b { font-size:18px }
+  .ding-screen { grid-template-areas:"hotel ." "hotel hud" "hotel mission" "hotel seats" "hotel route"; grid-template-columns:minmax(0,1fr) 35%; height:calc(var(--room) - 16px); grid-template-rows:1fr 17% 11% 17% 19%; gap:6px }
+  .ding-grid { width:95% }
+  .ding-topbar { position:absolute; top:calc(3% + var(--top)); right:calc(3% + env(safe-area-inset-right)); width:31% }
+  .ding-brand { font-size:20px }
+  .ding-brand small,.ding-mission-strip span,.ding-seat .resident,.itinerary,.ding-seat-label { display:none }
+  .is-idle .ding-topbar { width:auto }
+  .ding-icon-button { width:34px; height:34px }
+  .welcome>p:first-child { font-size:14px }
+  .ding-play-button { font-size:18px; padding:12px 16px; margin:12px auto }
+  h1 { font-size:15dvh }
+  .lettering { padding-bottom:10px }
+  .records { font-size:11px }
+  .pickup { font-size:10px }
 }
-.tip { font-size:13px; margin:0 0 12px; color:#65434a }
-.ding-shell { grid-template-columns:minmax(0,1fr) }
-.ding-grid,.ding-cabinet,.ding-screen,.ding-overlay { min-width:0 }
-.ding-overlay { grid-template-columns:minmax(0,1fr) }
-.ding-screen { font-variant-numeric:tabular-nums }
-@media(max-width:800px) {
-  .ding-screen { grid-template-columns:minmax(0,1fr) }
-  .is-idle .lettering { margin-top:12px }
+@media(hover:hover) {
+  button:enabled:hover { filter:brightness(1.18) }
+  .floor-hit:hover { background:#ffdc951f }
 }
-@media(max-height:510px) and (orientation:landscape) {
-  .ding-screen { grid-template-columns:minmax(0,1fr) 32% }
+@keyframes appear { from { opacity:0; transform:scale(.98) } }
+@keyframes punch { 35% { transform:scale(1.12) } }
+@keyframes arrive { from { opacity:0; transform:translateX(-12px) } }
+@keyframes sheen { 0% { transform:translateX(-120%) } 24%,100% { transform:translateX(120%) } }
+@keyframes fare { from { opacity:0; transform:translateY(7px) } 18%,75% { opacity:1; transform:none } to { opacity:0; transform:translateY(-8px) } }
+.stop[data-late=true] { color:#fff4df; border-color:#ffa185; background:#912c2c }
+.stop[data-late=true] small { color:white }
+[data-full=true] .itinerary { color:#ffd382 }
+.ding-passenger.is-critical strong { border:1px solid #ffbf9e }
+@media(max-height:610px) {
+  .ding-dialog-result .ding-result-burst { line-height:1; font-size:20px }
+  .ding-dialog-result .ding-dialog-kicker { margin-bottom:4px }
+  .ding-dialog-result h2 { font-size:22px; margin:4px 0 }
+  .ding-dialog-result .ding-result-grid { padding:6px; margin:6px 0; gap:2px }
+  .ding-dialog-result .tip { margin:3px 0 8px }
+  .ding-dialog-result .ding-dialog-button { margin:0 }
+  .ding-dialog-result .is-primary { padding:10px 0 7px }
 }
-@media(hover:none) {
-  button:enabled:hover:not(:active) { transform:none; filter:none }
-}
-@media(max-height:680px) {
-  .ding-dialog-result { padding:12px }
-  .ding-dialog-result .ding-grade { width:54px; height:54px; font-size:34px; padding-top:6px; margin-top:6px }
-  .ding-dialog-result h2 { margin:6px 0 }
-  .ding-dialog-result p { font-size:13px }
-  .ding-result-grid { margin:8px 0; gap:2px; padding:4px }
-  .ding-result-grid strong { font-size:18px }
+@media(min-width:831px) {
+  .lobby:before { content:""; position:absolute; inset:6% 52% 6% 0; pointer-events:none; background:radial-gradient(ellipse,#132d36c9,transparent 72%) }
+  .lettering:before,.welcome:after { content:""; display:block; height:1px; width:55%; background:linear-gradient(90deg,transparent,#dab273,transparent); margin:24px auto }
 }

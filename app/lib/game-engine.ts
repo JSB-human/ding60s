@@ -11,6 +11,7 @@ export interface Passenger {
   maxPatienceMs: number;
   vip: boolean;
   spawnedAtMs: number;
+  boardedAtMove?: number;
 }
 
 export interface HistoryEntry {
@@ -21,7 +22,22 @@ export interface HistoryEntry {
   message: string;
 }
 
+export interface Stop {
+  floor: number;
+  only?: string;
+}
+
+export const TRAVEL_MS = 210;
+export const DOOR_MS = 760;
+export const MAX_STOPS = 3;
+
 export interface GameState {
+  route: Stop[];
+  travelMs: number;
+  doorMs: number;
+  direct: number;
+  shared: number;
+  routeBonus: number;
   status: GameStatus;
   seed: number;
   rngState: number;
@@ -101,12 +117,12 @@ function difficultyForElapsed(elapsedMs: number): DifficultyConfig {
   if (elapsedMs < 15_000) {
     return {
       band: "warmup",
-      spawnMinMs: 2_900,
-      spawnMaxMs: 4_100,
+      spawnMinMs: 1_650,
+      spawnMaxMs: 2_450,
       burstMin: 1,
       burstMax: 1,
-      patienceMinMs: 16_000,
-      patienceMaxMs: 22_000,
+      patienceMinMs: 12_000,
+      patienceMaxMs: 16_000,
       vipChance: 0,
     };
   }
@@ -138,6 +154,12 @@ function difficultyForElapsed(elapsedMs: number): DifficultyConfig {
 
 function createEmptyState(seed: number, status: GameStatus): GameState {
   return {
+    route: [],
+    travelMs: 0,
+    doorMs: 0,
+    direct: 0,
+    shared: 0,
+    routeBonus: 0,
     status,
     seed,
     rngState: seed,
@@ -278,7 +300,7 @@ function spawnPassengers(state: GameState): GameState {
 function calculateDeliveryPoints(state: GameState, passenger: Passenger): number {
   const timeBonus = Math.round(state.timeRemainingMs / 1_000);
   const comboBonus = Math.min(state.combo, 8) * 12;
-  const vipBonus = passenger.vip ? 75 : 0;
+  const vipBonus = passenger.vip ? 180 : 0;
   const efficiencyBonus = Math.round(calculateEfficiency(state.delivered + 1, state.moves) * 24);
   const base = 110 + timeBonus + comboBonus + vipBonus + efficiencyBonus;
   return state.elapsedMs < state.feverUntilMs ? Math.round(base * 1.5) : base;
@@ -290,7 +312,7 @@ export const MISSIONS = [
   { stat: "bestCombo", label: "연속 하차", goal: 20, reward: 500 },
 ] as const;
 
-function resolveFloorStop(state: GameState): GameState {
+function resolveFloorStop(state: GameState, only?: string): GameState {
   const nextState: GameState = {
     ...state,
     waiting: [...state.waiting],
@@ -310,7 +332,14 @@ function resolveFloorStop(state: GameState): GameState {
       ? nextState.delivered + 1 === goal
       : nextState.bestCombo < goal && nextState.combo + 1 === goal);
     const bonus = missions.reduce((sum, mission) => sum + mission.reward, 0);
-    const points = bonus + calculateDeliveryPoints(nextState, passenger);
+    const direct = passenger.boardedAtMove !== undefined &&
+      nextState.moves - passenger.boardedAtMove === Math.abs(passenger.destinationFloor - passenger.originFloor);
+    const grouped = nextState.delivered > state.delivered;
+    const extra = (direct ? 80 : 0) + (grouped ? 160 : 0);
+    if (direct) nextState.direct++;
+    if (grouped) nextState.shared++;
+    nextState.routeBonus += extra;
+    const points = bonus + extra + calculateDeliveryPoints(nextState, passenger);
     nextState.delivered += 1;
     nextState.combo += 1;
     if (nextState.combo % 5 === 0) nextState.feverUntilMs = nextState.elapsedMs + 6000;
@@ -321,7 +350,8 @@ function resolveFloorStop(state: GameState): GameState {
       atMs: nextState.elapsedMs,
       floor: nextState.currentFloor,
       points,
-      message: bonus ? `미션 성공 +${bonus}` : passenger.vip
+      message: bonus ? `미션 성공 +${bonus}` :
+        grouped ? "동반 하차" : direct ? "직행" : passenger.vip
         ? `VIP 하차 완료 +${points}`
         : `승객 하차 완료 +${points}`,
     });
@@ -329,7 +359,7 @@ function resolveFloorStop(state: GameState): GameState {
   nextState.onboard = remainingOnboard;
 
   const waitingHere = nextState.waiting
-    .filter((passenger) => passenger.originFloor === nextState.currentFloor)
+    .filter((passenger) => passenger.originFloor === nextState.currentFloor && (!only || passenger.id === only))
     .sort((left, right) => {
       if (left.vip !== right.vip) {
         return left.vip ? -1 : 1;
@@ -342,7 +372,7 @@ function resolveFloorStop(state: GameState): GameState {
     if (nextState.onboard.length >= ONBOARD_CAPACITY) {
       break;
     }
-    nextState.onboard.push(passenger);
+    nextState.onboard.push({...passenger, boardedAtMove: nextState.moves});
     boardedIds.add(passenger.id);
     entries.push({
       type: "board",
@@ -484,9 +514,54 @@ export function startGame(seed: number = dailySeed()): GameState {
   return resolveFloorStop(nextState);
 }
 
+// Calling a floor and choosing a specific guest are distinct orders.
+export function scheduleStop(state: GameState, floor: number, only?: string): GameState {
+  if (state.status !== "playing" || !Number.isInteger(floor) || clampFloor(floor) !== floor) return state;
+  if (only && !state.waiting.some(p => p.id === only && p.originFloor === floor)) return state;
+  const index = state.route.findIndex(stop => stop.floor === floor);
+  if (index >= 0) {
+    const route = [...state.route];
+    route[index] = { floor, only };
+    return { ...state, route };
+  }
+  if (state.route.length >= MAX_STOPS) return state;
+  if (!state.route.length && floor === state.currentFloor &&
+      !state.waiting.some(p => p.originFloor === floor) &&
+      !state.onboard.some(p => p.destinationFloor === floor)) return state;
+  return { ...state, route: [...state.route, { floor, only }] };
+}
+
+export function cancelStop(state: GameState, index: number): GameState {
+  if (index < 0 || index >= state.route.length || state.status !== "playing") return state;
+  const route = state.route.filter((_, i) => i !== index);
+  return { ...state, route, travelMs: index === 0 ? 0 : state.travelMs };
+}
+
+// Each estimate includes the unfinished journey and all earlier door cycles.
+export function routeForecast(state: GameState) {
+  let elapsed = state.doorMs - state.travelMs;
+  let floor = state.currentFloor;
+  return state.route.map(stop => {
+    elapsed += Math.abs(stop.floor - floor) * TRAVEL_MS;
+    const eta = elapsed;
+    floor = stop.floor;
+    elapsed += DOOR_MS;
+    const late = state.waiting.some(p => p.originFloor === floor &&
+      (!stop.only || stop.only === p.id) && p.patienceMs <= eta);
+    const gone = !!stop.only && !state.waiting.some(p => p.id === stop.only);
+    return { eta, warning: eta >= state.timeRemainingMs ? "시간 초과" : gone ? "떠남" : late ? "지각" : null };
+  });
+}
+
+function arrive(state: GameState): GameState {
+  const [stop, ...route] = state.route;
+  return resolveFloorStop({ ...state, route, doorMs: DOOR_MS, travelMs: 0 }, stop.only);
+}
+
 export function moveElevator(
   state: GameState,
   direction: MoveDirection,
+  stop = true,
 ): GameState {
   if (state.status !== "playing") {
     return state;
@@ -511,7 +586,7 @@ export function moveElevator(
     ]),
   };
 
-  return resolveFloorStop(moved);
+  return stop ? resolveFloorStop(moved) : moved;
 }
 
 export function advanceTime(state: GameState, deltaMs: number): GameState {
@@ -528,12 +603,19 @@ export function advanceTime(state: GameState, deltaMs: number): GameState {
   let remainingMs = Math.floor(deltaMs);
 
   while (remainingMs > 0 && nextState.timeRemainingMs > 0) {
+    if (nextState.route.length && !nextState.doorMs && nextState.route[0].floor === nextState.currentFloor) {
+      nextState = arrive(nextState);
+    }
+    const traveling = !nextState.doorMs && nextState.route.length > 0;
     const stepMs = Math.min(
+      nextState.doorMs || (traveling ? TRAVEL_MS - nextState.travelMs : Infinity),
       remainingMs,
       Math.max(1, nextState.nextSpawnInMs),
       nextState.timeRemainingMs,
     );
 
+    if (traveling) nextState.travelMs += stepMs;
+    nextState.doorMs = Math.max(0, nextState.doorMs - stepMs);
     nextState = advancePatience(nextState, stepMs);
     nextState.elapsedMs += stepMs;
     nextState.timeRemainingMs = Math.max(0, nextState.timeRemainingMs - stepMs);
@@ -546,7 +628,13 @@ export function advanceTime(state: GameState, deltaMs: number): GameState {
     }
 
     if (nextState.nextSpawnInMs === 0) {
-      nextState = resolveFloorStop(spawnPassengers(nextState));
+      nextState = spawnPassengers(nextState);
+    }
+    if (traveling && nextState.travelMs === TRAVEL_MS) {
+      const floor = nextState.route[0].floor;
+      nextState = moveElevator(nextState, floor > nextState.currentFloor ? 1 : -1, false);
+      nextState.travelMs = 0;
+      if (nextState.currentFloor === floor) nextState = arrive(nextState);
     }
   }
 

@@ -1,12 +1,12 @@
 {
   "name": "딩! 60초",
   "short_name": "딩! 60초",
-  "description": "빌딩의 아침을 구하라",
+  "description": "그랜드 호텔",
   "lang": "ko-KR",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#a0e1f2",
-  "theme_color": "#a0e1f2",
+  "background_color": "#071923",
+  "theme_color": "#071923",
   "icons": [
     {
       "src": "/icon-192.png",
