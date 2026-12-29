@@ -11,7 +11,8 @@ import {
   advanceTime,
   calculateEfficiency,
   createGame,
-  dailySeed,
+  scheduleStop,
+  nextDrop,
   FLOOR_COUNT,
   MISSIONS,
   MAX_STOPS,
@@ -49,7 +50,7 @@ const FLOOR_LABELS: Record<number, string> = {
 const TUTORIAL_STEPS = [
   {
     title: "정차할 층을 예약하세요",
-    body: "층이나 아래 탑승권을 누르면 최대 세 곳까지 순서대로 가요. 지나치는 층에서는 문이 열리지 않아요. 예약을 누르면 취소돼요. 빨간 예약은 도착이 늦어요.",
+    body: "층이나 아래 탑승권을 누르면 최대 세 곳까지 순서대로 가요. 지나치는 층에서는 문이 열리지 않아요. 맨 아래 예약표를 누르면 취소돼요. 빨간 표는 늦게 도착해요.",
   },
   {
     title: "네 자리를 누구에게 줄까요?",
@@ -319,8 +320,9 @@ function playTone(kind: "start" | "move" | "deliver" | "miss" | "end") {
 
 }
 
-export function Game() {
-  const todaySeed = useMemo(() => dailySeed(), []);
+export function Game({ todaySeed }: { todaySeed: number }) {
+  const opening = useMemo(() => startGame(todaySeed), [todaySeed]);
+  const [plan, setPlan] = useState<number[]>([]);
   const floors = useMemo(
     () => Array.from({ length: FLOOR_COUNT }, (_, index) => FLOOR_COUNT - index),
     [],
@@ -341,6 +343,7 @@ export function Game() {
     ? game.waiting.reduce<Passenger | undefined>((best, p) =>
         !game.route.some(stop => stop.floor === p.originFloor) && (!best || p.patienceMs < best.patienceMs) ? p : best, undefined)
     : undefined;
+  const drop = urgent ? undefined : nextDrop(game);
   const fever = Math.max(0, game.feverUntilMs - game.elapsedMs);
   const mission = MISSIONS.find(({stat, goal}) => game[stat] < goal);
   const swiped = useRef(false);
@@ -501,7 +504,8 @@ export function Game() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || game.status !== "playing") return;
+      if (event.key.toLowerCase() !== "p" && (paused || event.repeat)) return;
       if (/^[1-9]$/.test(event.key) && !paused && game.status === "playing") {
         selectFloor(Number(event.key));
       } else if (event.key === "Backspace" && game.status === "playing" && !paused) {
@@ -594,14 +598,14 @@ export function Game() {
     const needsTutorial = !progress.tutorialSeen;
     runSaved.current = false;
     previousStats.current = { delivered: 0, missed: 0, floor: 1 };
-    setGame(startGame(todaySeed));
+    setGame(plan.reduce((state, floor) => scheduleStop(state, floor), opening));
     setPaused(needsTutorial);
     setTutorialStep(needsTutorial ? 0 : null);
     setAnnouncement("로비 승객 탑승 완료. 60초 운행을 시작합니다.");
     if (progress.audioEnabled) {
       playTone("start");
     }
-  }, [progress.audioEnabled, progress.tutorialSeen, todaySeed]);
+  }, [progress.audioEnabled, progress.tutorialSeen, plan, opening]);
 
   const finishTutorial = useCallback(() => {
     setProgress((current) => {
@@ -765,7 +769,20 @@ export function Game() {
               </div>
               <div className="porter" role="img" aria-label="구름 위 호텔의 고양이 안내원" />
               <div className="welcome">
-                <p>예약은 세 곳, 좌석은 네 개<br />오늘의 최고 안내원에 도전하세요</p>
+                <p>첫 손님을 누른 순서대로 정차해요</p>
+                <div className="manifest" role="group" aria-label="첫 운행 사전 예약">
+                  {opening.onboard.map(({id, destinationFloor: floor}) => {
+                    const order = plan.indexOf(floor);
+                    return <button key={id} aria-pressed={order >= 0}
+                      aria-label={floor + "층 " + FLOOR_LABELS[floor] + (order < 0 ? " 예약" : " " + (order + 1) + "순위 취소")}
+                      onClick={() => setPlan(prev => prev.includes(floor)
+                        ? prev.filter(value => value !== floor) : [...prev, floor])}>
+                      <Resident id={id} />
+                      <span><b>{floor}F</b>{FLOOR_LABELS[floor]}</span>
+                      {order >= 0 && <i>{order + 1}</i>}
+                    </button>;
+                  })}
+                </div>
                 <button className="ding-play-button" onClick={beginRun}>
                   <span aria-hidden="true">▶</span> 오늘의 60초 시작
                 </button>
@@ -915,10 +932,11 @@ export function Game() {
                   {stop ? <><b>{stop.floor}F</b><small>{prediction.warning ?? (Math.ceil(prediction.eta/100)/10).toFixed(1)+"초"} ×</small></> : <span>{i+1}</span>}
                 </button>;
               })}
-              <button className="pickup" disabled={!urgent || game.route.length === MAX_STOPS}
-                onClick={() => urgent && selectFloor(urgent.originFloor)}>
+              <button className="pickup" disabled={(!urgent && !drop) || game.route.length === MAX_STOPS}
+                onClick={() => { const floor = urgent?.originFloor ?? drop; if (floor) selectFloor(floor); }}>
                 {urgent ? <><span>급한 호출</span><b>{urgent.originFloor}F</b></> :
-                  <span>{game.onboard.length === 4 ? "만석" : game.waiting.length ? "예약 완료" : "호출 없음"}</span>}
+                  drop ? <><span>가까운 하차</span><b>{drop}F</b></> :
+                  <span>{game.route.length ? "예약 완료" : "호출 없음"}</span>}
               </button>
             </div>
             <p className="ding-control-hint">
@@ -958,6 +976,7 @@ export function Game() {
             </button>
             <button className="ding-dialog-button" onClick={() => setTutorialStep(0)}>운행 방법 다시 보기</button>
             <button className="ding-dialog-button" onClick={beginRun}>기록을 버리고 다시 시작</button>
+            <button className="ding-dialog-button" onClick={() => { setGame(createGame(todaySeed)); setPaused(false); }}>운행 포기 후 로비로</button>
             {fullscreenAvailable && !isFullscreen && (
               <button className="ding-dialog-button" onClick={requestMobileFullscreen}>전체화면 켜기</button>
             )}

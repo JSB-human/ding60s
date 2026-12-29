@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   advanceTime,
+  nextDrop,
   scheduleStop,
   routeForecast,
   cancelStop,
@@ -293,4 +294,16 @@ test("can recover an onboard drop after cancelling at a pass-through floor", () 
   const pass = advanceTime(scheduleStop({...game,onboard},7),TRAVEL_MS);
   const parked = cancelStop(pass,0);
   assert.equal(advanceTime(scheduleStop(parked,2),10).delivered,1);
+});
+
+test("opening plan groups destinations and recommends from the final stop", () => {
+  const game = startGame(777);
+  const initial = {...game, onboard: game.onboard.map((p,i) => ({...p, destinationFloor:[3,8,6][i]}))};
+  assert.equal(nextDrop(initial), 3);
+  const first = scheduleStop(initial, 8);
+  assert.equal(nextDrop(first), 6);
+  const planned = scheduleStop(scheduleStop(first, 6), 3);
+  assert.equal(nextDrop(planned), undefined);
+  assert.equal(initial.route.length, 0);
+  assert.equal(advanceTime(planned, 6000).delivered, 3);
 });

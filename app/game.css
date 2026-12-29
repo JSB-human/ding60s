@@ -246,3 +246,33 @@ h1 em { font-style:normal; color:#ffdb78 }
   to { transform:translateX(110%); opacity:0 }
 }
 @media(prefers-reduced-motion:reduce) { .boarding { display:none } }
+
+.manifest { display:flex; width:min(90%,370px); gap:7px; margin:14px auto 0 }
+.manifest button { position:relative; flex:1; display:flex; justify-content:center; align-items:center; padding:5px 0; border:1px solid #ffdfa4; border-radius:9px; background:linear-gradient(#fff5d1,#eac48c); color:#532a1c; box-shadow:0 3px #68321d, inset 0 0 0 2px #a6703955; font-size:11px }
+.manifest .resident { width:44%; max-width:49px }
+.manifest b { display:block; font:22px/1 var(--display) }
+.manifest button[aria-pressed=true] { color:#fff2c7; background:#195650; box-shadow:0 0 0 2px #a1edd0 }
+.manifest i { position:absolute; top:-8px; right:-3px; border-radius:50%; width:21px; background:#aff8d5; color:#113f37; font:bold 14px/21px system-ui }
+.ding-play-button { width:min(90%,370px); background:linear-gradient(#ffe4a1,#ffbb5e); margin:17px auto }
+.ding-seat[data-selected=true] { background:#123e3c }
+.ding-seat[data-selected=true]::after { content:"✓"; color:#9af5d3; font-size:12px }
+@media(max-width:830px) and (orientation:portrait) {
+  .porter:after { background:linear-gradient(transparent 53%,#35190ce8 78%,#422217) }
+  .manifest { margin-top:10px }
+  .welcome>p:first-child { font-size:15px }
+}
+@media(max-height:670px) {
+  .manifest { margin-top:6px; max-width:300px }
+  .manifest .resident { max-width:34px }
+  .manifest b { font-size:18px }
+  .ding-play-button { max-width:300px; padding:11px 0 8px; margin:10px auto; font-size:19px }
+  .lettering:before,.welcome:after { display:none }
+}
+@media(max-height:510px) and (orientation:landscape) {
+  .lobby { grid-template-rows:39% 61% }
+  .lettering p { font-size:12px }
+  .lettering h1 { margin-top:6px }
+  .manifest button { font-size:10px }
+  .manifest .resident { max-width:30px }
+  .records { font-size:10px }
+}

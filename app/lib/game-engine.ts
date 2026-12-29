@@ -538,6 +538,17 @@ export function cancelStop(state: GameState, index: number): GameState {
   return { ...state, route, travelMs: index === 0 ? 0 : state.travelMs };
 }
 
+// Suggest a drop from the end of the queue without replacing selective pickups.
+export function nextDrop(state: GameState) {
+  const from = state.route.at(-1)?.floor ?? state.currentFloor;
+  let nearest: number | undefined;
+  for (const { destinationFloor: floor } of state.onboard) {
+    if (state.route.some(stop => stop.floor === floor)) continue;
+    if (!nearest || Math.abs(floor - from) < Math.abs(nearest - from)) nearest = floor;
+  }
+  return nearest;
+}
+
 // Each estimate includes the unfinished journey and all earlier door cycles.
 export function routeForecast(state: GameState) {
   let elapsed = state.doorMs - state.travelMs;
